@@ -53,12 +53,18 @@ should be described as finished until it demonstrably is.
       due-in-N-days nudge, and it avoids the exact-alarm permission Play
       Console scrutinises. POST_NOTIFICATIONS is requested once, on first
       launch, on API 33+.
+- [x] **PDF receipts** (Part 13): "Share Receipt (PDF)" on Record Detail
+      generates a one-page handover receipt (item, brand/model/serial,
+      condition, person, dates, accessories, notes) with the platform's own
+      `android.graphics.pdf.PdfDocument` — no PDF library dependency — and
+      hands it to the system share sheet via `FileProvider`. The file lives
+      only in the app's cache (`ReceiptPdfGenerator`); it's a share-once
+      artifact, not something the app keeps.
 
 ## Deliberately stubbed / not yet built
 
 These are not hidden — each has a clear comment in the code pointing here.
 
-- [ ] **PDF receipts** (Part 13)
 - [ ] **QR codes** (Part 14)
 - [ ] **Statistics/insights screen** (Part 17)
 - [ ] **Additional themes** (Midnight/Slate/Ocean/Light Professional — the

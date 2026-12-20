@@ -1,5 +1,6 @@
 package com.carlyonapps.lendrecord.feature.records
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,13 +23,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
 import com.carlyonapps.lendrecord.domain.model.LoanDirection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 
-/** Part 7 — every record's detail screen. PDF/QR actions are Phase 4
- * follow-ups (see IMPLEMENTATION_STATUS.md); Edit / Mark Returned / Archive /
- * Photos are wired now. */
+/** Part 7 — every record's detail screen. QR actions are a Phase 4+
+ * follow-up (see IMPLEMENTATION_STATUS.md); Edit / Mark Returned / Archive /
+ * Photos / PDF receipt are wired now. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordDetailScreen(
@@ -39,6 +43,7 @@ fun RecordDetailScreen(
     val photos by viewModel.photos.collectAsState()
     var showArchiveConfirm by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -106,6 +111,22 @@ fun RecordDetailScreen(
                     }
                 }
             }
+
+            OutlinedButton(
+                onClick = {
+                    coroutineScope.launch {
+                        val file = kotlinx.coroutines.withContext(Dispatchers.IO) { ReceiptPdfGenerator.generate(context, r) }
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/pdf"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Share receipt"))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text("Share Receipt (PDF)") }
 
             Spacer(Modifier.height(LendRecordSpacing.md))
             if (r.status.name != "RETURNED" && r.status.name != "ARCHIVED") {
