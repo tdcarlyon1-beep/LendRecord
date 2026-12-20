@@ -1,6 +1,9 @@
 package com.carlyonapps.lendrecord.feature.settings
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -8,16 +11,50 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
+import com.carlyonapps.lendrecord.domain.model.DarkModePreference
+import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel) {
     val remindersEnabled by viewModel.remindersEnabled.collectAsState()
     val leadDays by viewModel.reminderLeadDays.collectAsState()
+    val themeVariant by viewModel.themeVariant.collectAsState()
+    val darkMode by viewModel.darkModePreference.collectAsState()
 
-    Column(Modifier.fillMaxSize().padding(LendRecordSpacing.md), verticalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LendRecordSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm),
+    ) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
 
-        SettingsSection("Appearance") { Text("Dark / Light / System theme — Phase 4") }
+        SettingsSection("Appearance") {
+            Text("Theme", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(4.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm),
+            ) {
+                ThemeVariant.entries.forEach { variant ->
+                    FilterChip(
+                        selected = themeVariant == variant,
+                        onClick = { viewModel.setThemeVariant(variant) },
+                        label = { Text(variant.displayName()) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(LendRecordSpacing.sm))
+            Text("Appearance mode", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+                DarkModePreference.entries.forEach { mode ->
+                    FilterChip(
+                        selected = darkMode == mode,
+                        onClick = { viewModel.setDarkModePreference(mode) },
+                        label = { Text(mode.displayName()) },
+                    )
+                }
+            }
+        }
 
         SettingsSection("Reminders") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -45,6 +82,20 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         SettingsSection("Purchases") { Text("Remove Ads · LendRecord Plus · Restore purchases — Phase 6 (core/billing)") }
         SettingsSection("About") { Text("LendRecord 0.1.0 · Know what you've lent. Know what you've borrowed. Never lose track.") }
     }
+}
+
+private fun ThemeVariant.displayName(): String = when (this) {
+    ThemeVariant.NAVY -> "Navy"
+    ThemeVariant.MIDNIGHT -> "Midnight"
+    ThemeVariant.SLATE -> "Slate"
+    ThemeVariant.OCEAN -> "Ocean"
+    ThemeVariant.LIGHT_PROFESSIONAL -> "Light Professional"
+}
+
+private fun DarkModePreference.displayName(): String = when (this) {
+    DarkModePreference.SYSTEM -> "System"
+    DarkModePreference.LIGHT -> "Light"
+    DarkModePreference.DARK -> "Dark"
 }
 
 @Composable

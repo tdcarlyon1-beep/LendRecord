@@ -92,13 +92,25 @@ should be described as finished until it demonstrably is.
       `.BORROWED` reference in that file ambiguous and non-compiling. Fixed
       with the same aliased-import pattern `Mappers.kt` already uses
       (`LoanDirection as DbDirection` for the Room entity enum).
+- [x] **Additional themes** (Part 23): Settings > Appearance now has two real
+      controls — a theme palette picker (Navy, the original brand identity,
+      plus four new ones: Midnight, Slate, Ocean, Light Professional) and a
+      Light/Dark/System mode picker, independent of each other (any palette
+      can run in light or dark). Both persist via DataStore
+      (`ThemePreferencesRepository`/`DataStoreThemePreferencesRepository`,
+      same pattern as reminder prefs) and take effect immediately — no
+      restart needed. `LendRecordTheme` now takes a `ThemeVariant` and a
+      `DarkModePreference` instead of a single `useDarkTheme: Boolean`; status
+      colours (overdue/warning/success/neutral) deliberately stay identical
+      across every palette so "overdue" always reads the same regardless of
+      theme. `core/designsystem` now depends on `:domain` for the
+      `ThemeVariant`/`DarkModePreference` enums — a one-way dependency (UI
+      layer knowing about pure domain types), not a cycle.
 
 ## Deliberately stubbed / not yet built
 
 These are not hidden — each has a clear comment in the code pointing here.
 
-- [ ] **Additional themes** (Midnight/Slate/Ocean/Light Professional — the
-      theming seam exists in `core/designsystem`, just not populated)
 - [ ] **App lock / biometrics** (Part 19.4)
 - [ ] **Encrypted manual backup & restore** (Part 19.6) — this is explicitly
       called out in the spec as essential; it is not done

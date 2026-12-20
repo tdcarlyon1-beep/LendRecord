@@ -8,8 +8,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +18,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.rememberNavController
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordTheme
 import com.carlyonapps.lendrecord.data.reminders.REMINDER_DEEP_LINK_EXTRA
+import com.carlyonapps.lendrecord.domain.model.DarkModePreference
+import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 import com.carlyonapps.lendrecord.navigation.LendRecordNavHost
 
 class MainActivity : ComponentActivity() {
@@ -63,7 +65,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun LendRecordApp(container: com.carlyonapps.lendrecord.data.di.AppContainer, deepLinkRecordId: String?) {
-    LendRecordTheme(useDarkTheme = isSystemInDarkTheme()) {
+    val themeVariant by container.themePreferencesRepository.themeVariant.collectAsState(initial = ThemeVariant.NAVY)
+    val darkMode by container.themePreferencesRepository.darkModePreference.collectAsState(initial = DarkModePreference.SYSTEM)
+    LendRecordTheme(themeVariant = themeVariant, darkMode = darkMode) {
         val navController = rememberNavController()
         LendRecordNavHost(navController = navController, container = container, deepLinkRecordId = deepLinkRecordId)
     }
