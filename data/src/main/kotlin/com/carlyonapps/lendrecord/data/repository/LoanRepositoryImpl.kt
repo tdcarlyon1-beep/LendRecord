@@ -2,6 +2,7 @@ package com.carlyonapps.lendrecord.data.repository
 
 import com.carlyonapps.lendrecord.core.database.dao.*
 import com.carlyonapps.lendrecord.core.database.entity.*
+import com.carlyonapps.lendrecord.core.database.entity.ActivityType as DbActivityType
 import com.carlyonapps.lendrecord.core.database.entity.LoanDirection as DbDirection
 import com.carlyonapps.lendrecord.data.csv.CsvFieldEscaper
 import com.carlyonapps.lendrecord.domain.model.*
@@ -120,7 +121,7 @@ class LoanRepositoryImpl(
         if (request.accessoryNames.isNotEmpty()) {
             accessoryDao.upsertAll(request.accessoryNames.map { AccessoryEntity(UUID.randomUUID().toString(), recordId, it) })
         }
-        activityLogDao.insert(ActivityLogEntryEntity(UUID.randomUUID().toString(), recordId, personId, ActivityType.RECORD_CREATED, null, request.itemName, now))
+        activityLogDao.insert(ActivityLogEntryEntity(UUID.randomUUID().toString(), recordId, personId, DbActivityType.RECORD_CREATED, null, request.itemName, now))
         reminderScheduler.scheduleForLoan(recordId, request.itemName, request.direction, request.expectedReturnDate)
         return recordId
     }
@@ -142,7 +143,7 @@ class LoanRepositoryImpl(
             .filter { it.id !in request.missingAccessoryIds }
             .forEach { accessoryDao.setReturned(it.id, true) }
         activityLogDao.insert(
-            ActivityLogEntryEntity(UUID.randomUUID().toString(), request.loanRecordId, existing.person.id, ActivityType.ITEM_RETURNED, null, null, System.currentTimeMillis())
+            ActivityLogEntryEntity(UUID.randomUUID().toString(), request.loanRecordId, existing.person.id, DbActivityType.ITEM_RETURNED, null, null, System.currentTimeMillis())
         )
         reminderScheduler.cancelForLoan(request.loanRecordId)
     }
@@ -151,7 +152,7 @@ class LoanRepositoryImpl(
         val existing = loanRecordDao.observeById(loanRecordId).first() ?: return
         loanRecordDao.upsert(existing.record.copy(state = LoanLifecycleState.ARCHIVED, updatedAt = System.currentTimeMillis()))
         activityLogDao.insert(
-            ActivityLogEntryEntity(UUID.randomUUID().toString(), loanRecordId, existing.person.id, ActivityType.RECORD_ARCHIVED, null, null, System.currentTimeMillis())
+            ActivityLogEntryEntity(UUID.randomUUID().toString(), loanRecordId, existing.person.id, DbActivityType.RECORD_ARCHIVED, null, null, System.currentTimeMillis())
         )
         reminderScheduler.cancelForLoan(loanRecordId)
     }

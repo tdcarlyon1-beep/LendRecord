@@ -316,6 +316,37 @@ should be described as finished until it demonstrably is.
       the ones that could actually be written AND meaningfully self-checked
       without one. Next most valuable addition: hand-written fake
       repositories + ViewModel tests, which need no device either.
+  - [x] **Second round — this one actually ran in Android Studio and caught a
+      real bug.** Tony ran `Run 'Tests in LendRecord'` for real for the first
+      time, which surfaced a genuine compile error this sandbox's brace/paren
+      sanity check could never catch: `LoanRepositoryImpl.kt` wildcard-imports
+      both `domain.model.*` and `core.database.entity.*`, which both declare
+      an `ActivityType` enum — its three unqualified `ActivityType.X`
+      references were ambiguous and the module failed to compile. Fixed by
+      adding an explicit `ActivityType as DbActivityType` alias import
+      (matching the existing `LoanDirection as DbDirection` pattern already
+      in that file) and qualifying all three call sites. This is exactly the
+      kind of bug static brace-counting can't catch and only a real
+      compile can — worth remembering before trusting this file's "all
+      balanced" sanity checks too far.
+    - Added `AddRecordViewModelTest` (6 cases) plus hand-written
+      `FakeLoanRepository`/`FakePhotoRepository`/`FakePersonRepository` in
+      `feature/records` — covers the client-side return-date validation, the
+      request built from the form (trimming, blank-to-null), the free-tier
+      limit's friendly upgrade message, a generic failure's message
+      passthrough, and the "one bad photo shouldn't lose the saved record"
+      resilience. Needs `Dispatchers.setMain(UnconfinedTestDispatcher())`
+      (via the `kotlinx-coroutines-test` dependency, now added to
+      `feature:records`) because `AddRecordViewModel` touches
+      `viewModelScope` — which needs a Main dispatcher — as soon as it's
+      constructed.
+    - Still not done: ViewModel tests for the other 8 ViewModels, Room DAO
+      tests, Compose UI tests, navigation tests, billing/backup/migration
+      tests — same reasons as above (most need a device/emulator this
+      sandbox doesn't have). The fake-repository pattern established here
+      (one small hand-written fake per repository interface, only the
+      methods actually called implemented, everything else `TODO()`) is
+      ready to reuse for the rest.
 - [x] **Accessibility pass (first round)**: audited every `IconButton` in the
       app for a real `contentDescription` (screen-reader label) — all of them
       already had one, so no change needed there. Found and fixed two

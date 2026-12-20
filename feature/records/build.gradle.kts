@@ -35,5 +35,9 @@ dependencies {
     // Part 25: unit tests for DateField's UTC/local-midnight conversion
     // helpers (the BST timezone bug fix) — pure java.util.Calendar/TimeZone
     // logic, no Compose/Android framework calls, so a plain local-JVM test.
+    // Also covers AddRecordViewModel with hand-written fakes (no Room) —
+    // kotlinx-coroutines-test supplies Dispatchers.setMain, which
+    // viewModelScope needs even on a plain local-JVM test.
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
