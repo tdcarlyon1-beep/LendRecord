@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">LendRecord</string>
+    <string name="tagline_primary">Know what you\'ve lent. Know what you\'ve borrowed. Never lose track.</string>
+    <string name="tagline_alt">Every item accounted for.</string>
+</resources>

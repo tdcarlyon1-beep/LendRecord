@@ -1,0 +1,90 @@
+package com.carlyonapps.lendrecord.feature.records
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.carlyonapps.lendrecord.domain.model.ItemCondition
+import com.carlyonapps.lendrecord.domain.model.LoanDirection
+import com.carlyonapps.lendrecord.domain.model.Person
+import com.carlyonapps.lendrecord.domain.repository.FreeLimitReachedException
+import com.carlyonapps.lendrecord.domain.repository.LoanRepository
+import com.carlyonapps.lendrecord.domain.repository.NewLoanRequest
+import com.carlyonapps.lendrecord.domain.repository.PersonRepository
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+data class AddRecordFormState(
+    val direction: LoanDirection? = null,
+    val itemName: String = "",
+    val description: String = "",
+    val brand: String = "",
+    val model: String = "",
+    val serialNumber: String = "",
+    val estimatedValue: String = "",
+    val existingPersonId: String? = null,
+    val newPersonName: String = "",
+    val newPersonPhone: String = "",
+    val expectedReturnDateMillis: Long? = null,
+    val conditionAtHandover: ItemCondition = ItemCondition.GOOD,
+    val handoverNotes: String = "",
+    val accessories: List<String> = emptyList(),
+    val isSaving: Boolean = false,
+    val savedRecordId: String? = null,
+    val errorMessage: String? = null,
+)
+
+class AddRecordViewModel(
+    private val loanRepository: LoanRepository,
+    personRepository: PersonRepository,
+) : ViewModel() {
+
+    val people: StateFlow<List<Person>> = personRepository.observeActive()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _form = MutableStateFlow(AddRecordFormState())
+    val form: StateFlow<AddRecordFormState> = _form
+
+    fun update(block: (AddRecordFormState) -> AddRecordFormState) { _form.value = block(_form.value) }
+
+    fun submit() {
+        val f = _form.value
+        val direction = f.direction ?: return
+        viewModelScope.launch {
+            _form.value = f.copy(isSaving = true, errorMessage = null)
+            val request = NewLoanRequest(
+                direction = direction,
+                itemName = f.itemName.trim(),
+                categoryName = null,
+                itemDescription = f.description.ifBlank { null },
+                brand = f.brand.ifBlank { null },
+                model = f.model.ifBlank { null },
+                serialNumber = f.serialNumber.ifBlank { null },
+                estimatedValue = f.estimatedValue.toDoubleOrNull(),
+                itemNotes = null,
+                existingPersonId = f.existingPersonId,
+                newPersonName = if (f.existingPersonId == null) f.newPersonName.trim() else null,
+                newPersonPhone = f.newPersonPhone.ifBlank { null },
+                newPersonEmail = null,
+                startDate = System.currentTimeMillis(),
+                expectedReturnDate = f.expectedReturnDateMillis,
+                conditionAtHandover = f.conditionAtHandover,
+                handoverNotes = f.handoverNotes.ifBlank { null },
+                accessoryNames = f.accessories,
+            )
+            try {
+                val id = loanRepository.createLoan(request)
+                _form.value = _form.value.copy(isSaving = false, savedRecordId = id)
+            } catch (e: FreeLimitReachedException) {
+                _form.value = _form.value.copy(isSaving = false, errorMessage = "You've reached the Free plan's limit of ${e.limit} active records. Upgrade to LendRecord Plus for unlimited records.")
+            } catch (e: Exception) {
+                _form.value = _form.value.copy(isSaving = false, errorMessage = e.message ?: "Something went wrong saving this record.")
+            }
+        }
+    }
+
+    class Factory(private val loanRepository: LoanRepository, private val personRepository: PersonRepository) : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            @Suppress("UNCHECKED_CAST") return AddRecordViewModel(loanRepository, personRepository) as T
+        }
+    }
+}

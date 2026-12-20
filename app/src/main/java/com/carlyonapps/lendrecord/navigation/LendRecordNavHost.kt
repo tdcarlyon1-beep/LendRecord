@@ -1,0 +1,147 @@
+package com.carlyonapps.lendrecord.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.*
+import androidx.navigation.navArgument
+import com.carlyonapps.lendrecord.data.di.AppContainer
+import com.carlyonapps.lendrecord.domain.model.LoanDirection
+import com.carlyonapps.lendrecord.feature.borrowed.BorrowedScreen
+import com.carlyonapps.lendrecord.feature.borrowed.BorrowedViewModel
+import com.carlyonapps.lendrecord.feature.home.HomeScreen
+import com.carlyonapps.lendrecord.feature.home.HomeViewModel
+import com.carlyonapps.lendrecord.feature.lent.LentScreen
+import com.carlyonapps.lendrecord.feature.lent.LentViewModel
+import com.carlyonapps.lendrecord.feature.people.PeopleScreen
+import com.carlyonapps.lendrecord.feature.people.PeopleViewModel
+import com.carlyonapps.lendrecord.feature.records.*
+import com.carlyonapps.lendrecord.feature.settings.SettingsScreen
+import com.carlyonapps.lendrecord.feature.settings.SettingsViewModel
+
+@Composable
+fun LendRecordNavHost(navController: NavHostController, container: AppContainer) {
+    Scaffold(
+        bottomBar = { LendRecordBottomBar(navController) }
+    ) { padding ->
+        NavHost(navController = navController, startDestination = LendRecordDestination.Home.route, modifier = Modifier.padding(padding)) {
+
+            composable(LendRecordDestination.Home.route) {
+                val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(container.loanRepository))
+                HomeScreen(
+                    viewModel = vm,
+                    onViewLent = { navController.navigate(LendRecordDestination.Lent.route) },
+                    onViewBorrowed = { navController.navigate(LendRecordDestination.Borrowed.route) },
+                    onViewDueSoon = { navController.navigate(LendRecordDestination.Lent.route) },
+                    onViewOverdue = { navController.navigate(LendRecordDestination.Lent.route) },
+                    onLendSomething = { navController.navigate(LendRecordDestination.AddRecord.routeFor("LENT")) },
+                    onBorrowSomething = { navController.navigate(LendRecordDestination.AddRecord.routeFor("BORROWED")) },
+                    onAddPerson = { navController.navigate(LendRecordDestination.People.route) },
+                    onOpenRecord = { id -> navController.navigate(LendRecordDestination.RecordDetail.routeFor(id)) },
+                )
+            }
+
+            composable(LendRecordDestination.Lent.route) {
+                val vm: LentViewModel = viewModel(factory = LentViewModel.Factory(container.loanRepository))
+                LentScreen(vm, onOpenRecord = { id -> navController.navigate(LendRecordDestination.RecordDetail.routeFor(id)) })
+            }
+
+            composable(LendRecordDestination.Borrowed.route) {
+                val vm: BorrowedViewModel = viewModel(factory = BorrowedViewModel.Factory(container.loanRepository))
+                BorrowedScreen(vm, onOpenRecord = { id -> navController.navigate(LendRecordDestination.RecordDetail.routeFor(id)) })
+            }
+
+            composable(LendRecordDestination.People.route) {
+                val vm: PeopleViewModel = viewModel(factory = PeopleViewModel.Factory(container.personRepository))
+                PeopleScreen(vm, onOpenPerson = { /* person detail is a Phase 3 follow-up */ })
+            }
+
+            composable(LendRecordDestination.Settings.route) {
+                val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory())
+                SettingsScreen(vm)
+            }
+
+            composable(
+                LendRecordDestination.AddRecord.route,
+                arguments = listOf(navArgument("direction") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { backStackEntry ->
+                val directionArg = backStackEntry.arguments?.getString("direction")
+                val initialDirection = when (directionArg) { "LENT" -> LoanDirection.LENT; "BORROWED" -> LoanDirection.BORROWED; else -> null }
+                val vm: AddRecordViewModel = viewModel(factory = AddRecordViewModel.Factory(container.loanRepository, container.personRepository))
+                AddRecordScreen(
+                    viewModel = vm,
+                    initialDirection = initialDirection,
+                    onSaved = { id ->
+                        navController.navigate(LendRecordDestination.RecordDetail.routeFor(id)) {
+                            popUpTo(LendRecordDestination.Home.route)
+                        }
+                    },
+                    onCancel = { navController.popBackStack() },
+                )
+            }
+
+            composable(
+                LendRecordDestination.RecordDetail.route,
+                arguments = listOf(navArgument("recordId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val recordId = backStackEntry.arguments?.getString("recordId")!!
+                val vm: RecordDetailViewModel = viewModel(factory = RecordDetailViewModel.Factory(recordId, container.loanRepository))
+                RecordDetailScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onMarkReturned = { navController.navigate(LendRecordDestination.ReturnRecord.routeFor(recordId)) },
+                )
+            }
+
+            composable(
+                LendRecordDestination.ReturnRecord.route,
+                arguments = listOf(navArgument("recordId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val recordId = backStackEntry.arguments?.getString("recordId")!!
+                val vm: RecordDetailViewModel = viewModel(factory = RecordDetailViewModel.Factory(recordId, container.loanRepository))
+                ReturnRecordScreen(
+                    viewModel = vm,
+                    onDone = { navController.popBackStack(LendRecordDestination.Home.route, inclusive = false) },
+                    onCancel = { navController.popBackStack() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LendRecordBottomBar(navController: NavHostController) {
+    val backStackEntry = navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry.value?.destination?.route
+
+    NavigationBar {
+        val items = listOf(
+            Triple(LendRecordDestination.Home, Icons.Default.Home, "Home"),
+            Triple(LendRecordDestination.Lent, Icons.Default.Upload, "Lent"),
+            Triple(LendRecordDestination.Borrowed, Icons.Default.Download, "Borrowed"),
+            Triple(LendRecordDestination.People, Icons.Default.People, "People"),
+            Triple(LendRecordDestination.Settings, Icons.Default.Settings, "Settings"),
+        )
+        items.forEach { (dest, icon, label) ->
+            NavigationBarItem(
+                selected = currentRoute == dest.route,
+                onClick = {
+                    navController.navigate(dest.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                icon = { Icon(icon, label) },
+                label = { Text(label) },
+            )
+        }
+    }
+}

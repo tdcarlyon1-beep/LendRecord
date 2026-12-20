@@ -1,0 +1,139 @@
+package com.carlyonapps.lendrecord.data.repository
+
+import com.carlyonapps.lendrecord.core.database.dao.*
+import com.carlyonapps.lendrecord.core.database.entity.*
+import com.carlyonapps.lendrecord.domain.model.*
+import com.carlyonapps.lendrecord.domain.repository.*
+import kotlinx.coroutines.flow.*
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+private const val FREE_ACTIVE_RECORD_LIMIT = 10
+private val DUE_SOON_WINDOW_MILLIS = TimeUnit.DAYS.toMillis(3)
+
+class LoanRepositoryImpl(
+    private val loanRecordDao: LoanRecordDao,
+    private val itemDao: ItemDao,
+    private val personDao: PersonDao,
+    private val categoryDao: CategoryDao,
+    private val accessoryDao: AccessoryDao,
+    private val activityLogDao: ActivityLogDao,
+    private val isPlusOwned: suspend () -> Boolean,
+) : LoanRepository {
+
+    private suspend fun categoryNameFor(categoryId: String?): String? =
+        categoryId?.let { id -> categoryDao.observeAll().first().firstOrNull { it.id == id }?.name }
+
+    private suspend fun List<LoanRecordWithDetails>.toDomainList(): List<LoanRecord> {
+        val now = System.currentTimeMillis()
+        return map { row ->
+            val categoryName = categoryNameFor(row.item.categoryId)
+            val accessories = accessoryDao.observeForLoan(row.record.id).first().map { it.toDomain() }
+            row.toDomain(categoryName, now, DUE_SOON_WINDOW_MILLIS, accessories)
+        }
+    }
+
+    override fun observeDashboardSummary(): Flow<DashboardSummary> {
+        val now = System.currentTimeMillis()
+        val windowEnd = now + DUE_SOON_WINDOW_MILLIS
+        return combine(
+            loanRecordDao.observeActiveCount(LoanDirection.LENT),
+            loanRecordDao.observeActiveCount(LoanDirection.BORROWED),
+            loanRecordDao.observeDueSoonCount(now, windowEnd),
+            loanRecordDao.observeOverdueCount(now),
+        ) { lent, borrowed, dueSoon, overdue -> DashboardSummary(lent, borrowed, dueSoon, overdue) }
+    }
+
+    override fun observeLent(): Flow<List<LoanRecord>> =
+        loanRecordDao.observeByDirectionAndState(LoanDirection.LENT, LoanLifecycleState.ACTIVE).map { it.toDomainList() }
+
+    override fun observeBorrowed(): Flow<List<LoanRecord>> =
+        loanRecordDao.observeByDirectionAndState(LoanDirection.BORROWED, LoanLifecycleState.ACTIVE).map { it.toDomainList() }
+
+    override fun observeDueSoon(): Flow<List<LoanRecord>> {
+        val now = System.currentTimeMillis()
+        return loanRecordDao.observeDueSoon(now, now + DUE_SOON_WINDOW_MILLIS).map { it.toDomainList() }
+    }
+
+    override fun observeOverdue(): Flow<List<LoanRecord>> =
+        loanRecordDao.observeOverdue(System.currentTimeMillis()).map { it.toDomainList() }
+
+    override fun observeById(id: String): Flow<LoanRecord?> =
+        loanRecordDao.observeById(id).map { row -> row?.let { listOf(it).toDomainList().first() } }
+
+    override fun searchRecords(query: String): Flow<List<LoanRecord>> =
+        combine(observeLent(), observeBorrowed()) { lent, borrowed -> lent + borrowed }
+            .map { all -> all.filter { r -> r.item.name.contains(query, true) || r.person.name.contains(query, true) } }
+
+    override suspend fun createLoan(request: NewLoanRequest): String {
+        if (!isPlusOwned() && loanRecordDao.countActiveRecords() >= FREE_ACTIVE_RECORD_LIMIT) {
+            throw FreeLimitReachedException(FREE_ACTIVE_RECORD_LIMIT)
+        }
+
+        val personId = request.existingPersonId ?: run {
+            val newId = UUID.randomUUID().toString()
+            personDao.upsert(
+                PersonEntity(
+                    id = newId, name = request.newPersonName.orEmpty(), phone = request.newPersonPhone,
+                    email = request.newPersonEmail, address = null, photoPath = null, notes = null,
+                    createdAt = System.currentTimeMillis(),
+                )
+            )
+            newId
+        }
+
+        val itemId = UUID.randomUUID().toString()
+        itemDao.upsert(
+            ItemEntity(
+                id = itemId, name = request.itemName, categoryId = null, description = request.itemDescription,
+                brand = request.brand, model = request.model, serialNumber = request.serialNumber,
+                estimatedValue = request.estimatedValue, notes = request.itemNotes, createdAt = System.currentTimeMillis(),
+            )
+        )
+
+        val recordId = UUID.randomUUID().toString()
+        val now = System.currentTimeMillis()
+        loanRecordDao.upsert(
+            LoanRecordEntity(
+                id = recordId, itemId = itemId, personId = personId, direction = request.direction.toDb(),
+                startDate = request.startDate, expectedReturnDate = request.expectedReturnDate,
+                conditionAtHandover = request.conditionAtHandover.toDb(), handoverNotes = request.handoverNotes,
+                state = LoanLifecycleState.ACTIVE, createdAt = now, updatedAt = now,
+            )
+        )
+        if (request.accessoryNames.isNotEmpty()) {
+            accessoryDao.upsertAll(request.accessoryNames.map { AccessoryEntity(UUID.randomUUID().toString(), recordId, it) })
+        }
+        activityLogDao.insert(ActivityLogEntryEntity(UUID.randomUUID().toString(), recordId, personId, ActivityType.RECORD_CREATED, null, request.itemName, now))
+        return recordId
+    }
+
+    override suspend fun markReturned(request: ReturnRequest) {
+        val existing = loanRecordDao.observeById(request.loanRecordId).first() ?: return
+        loanRecordDao.upsert(
+            existing.record.copy(
+                state = LoanLifecycleState.RETURNED,
+                returnedDate = request.returnedDate,
+                conditionOnReturn = request.conditionOnReturn.toDb(),
+                allAccessoriesReturned = request.allAccessoriesReturned,
+                returnNotes = request.returnNotes,
+                updatedAt = System.currentTimeMillis(),
+            )
+        )
+        request.missingAccessoryIds.forEach { accessoryDao.setReturned(it, false) }
+        accessoryDao.observeForLoan(request.loanRecordId).first()
+            .filter { it.id !in request.missingAccessoryIds }
+            .forEach { accessoryDao.setReturned(it.id, true) }
+        activityLogDao.insert(
+            ActivityLogEntryEntity(UUID.randomUUID().toString(), request.loanRecordId, existing.person.id, ActivityType.ITEM_RETURNED, null, null, System.currentTimeMillis())
+        )
+    }
+
+    override suspend fun archive(loanRecordId: String) {
+        val existing = loanRecordDao.observeById(loanRecordId).first() ?: return
+        loanRecordDao.upsert(existing.record.copy(state = LoanLifecycleState.ARCHIVED, updatedAt = System.currentTimeMillis()))
+        activityLogDao.insert(
+            ActivityLogEntryEntity(UUID.randomUUID().toString(), loanRecordId, existing.person.id, ActivityType.RECORD_ARCHIVED, null, null, System.currentTimeMillis())
+        )
+    }
+}

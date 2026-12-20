@@ -1,0 +1,44 @@
+package com.carlyonapps.lendrecord.data.repository
+
+import com.carlyonapps.lendrecord.core.database.dao.LoanRecordWithDetails
+import com.carlyonapps.lendrecord.core.database.entity.AccessoryEntity
+import com.carlyonapps.lendrecord.core.database.entity.ItemEntity
+import com.carlyonapps.lendrecord.core.database.entity.LoanLifecycleState
+import com.carlyonapps.lendrecord.core.database.entity.PersonEntity
+import com.carlyonapps.lendrecord.domain.model.*
+import com.carlyonapps.lendrecord.core.database.entity.LoanDirection as DbDirection
+import com.carlyonapps.lendrecord.core.database.entity.ItemCondition as DbCondition
+
+fun DbDirection.toDomain() = if (this == DbDirection.LENT) LoanDirection.LENT else LoanDirection.BORROWED
+fun LoanDirection.toDb() = if (this == LoanDirection.LENT) DbDirection.LENT else DbDirection.BORROWED
+fun DbCondition.toDomain() = ItemCondition.valueOf(name)
+fun ItemCondition.toDb() = DbCondition.valueOf(name)
+
+fun PersonEntity.toDomain() = Person(id, name, phone, email, address, photoPath, notes, isFavourite)
+fun ItemEntity.toDomain(categoryName: String?) = Item(id, name, categoryName, description, brand, model, serialNumber, estimatedValue, notes)
+fun AccessoryEntity.toDomain() = Accessory(id, name, isReturned)
+
+/** Due-soon / overdue are derived here from the current clock — never stored (Part 24). */
+fun LoanRecordWithDetails.toDomain(categoryName: String?, nowMillis: Long, dueSoonWindowMillis: Long, accessories: List<Accessory>): LoanRecord {
+    val status = when {
+        record.state == LoanLifecycleState.ARCHIVED -> DisplayLoanStatus.ARCHIVED
+        record.state == LoanLifecycleState.RETURNED -> DisplayLoanStatus.RETURNED
+        record.expectedReturnDate == null -> DisplayLoanStatus.ACTIVE
+        record.expectedReturnDate < nowMillis -> DisplayLoanStatus.OVERDUE
+        record.expectedReturnDate <= nowMillis + dueSoonWindowMillis -> DisplayLoanStatus.DUE_SOON
+        else -> DisplayLoanStatus.ACTIVE
+    }
+    return LoanRecord(
+        id = record.id,
+        item = item.toDomain(categoryName),
+        person = person.toDomain(),
+        direction = record.direction.toDomain(),
+        startDate = record.startDate,
+        expectedReturnDate = record.expectedReturnDate,
+        conditionAtHandover = record.conditionAtHandover.toDomain(),
+        handoverNotes = record.handoverNotes,
+        accessories = accessories,
+        status = status,
+        returnedDate = record.returnedDate,
+    )
+}
