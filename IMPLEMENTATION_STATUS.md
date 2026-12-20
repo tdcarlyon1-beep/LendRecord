@@ -378,7 +378,12 @@ should be described as finished until it demonstrably is.
       person name case-insensitively, and three of the five sort orders
       (NEWEST, ITEM_NAME, PERSON — OLDEST/DUE_DATE are mirror images of
       NEWEST/the default and not separately covered).
-    - Still not done: ViewModel tests for the other 4 ViewModels, Room DAO
+    - Added `BorrowedViewModelTest` (3 cases) in `feature:borrowed` — the
+      simpler sibling of LentViewModel (search only, no filter/sort pickers,
+      fixed due-date-ascending/nulls-last sort). Covers: default ordering
+      with no-due-date records last, case-insensitive item/person search,
+      and clearing the query restoring the full sorted list.
+    - Still not done: ViewModel tests for the other 3 ViewModels, Room DAO
       tests, Compose UI tests, navigation tests, billing/backup/migration
       tests — same reasons as above (most need a device/emulator this
       sandbox doesn't have). The fake-repository pattern established here
