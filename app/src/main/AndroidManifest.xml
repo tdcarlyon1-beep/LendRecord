@@ -24,11 +24,24 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.LendRecord.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Part 14: a QR code generated on Record Detail encodes a
+                 lendrecord://record/<id> link; scanning it with any QR reader
+                 (including a phone's own camera) opens straight to that
+                 record. This only ever resolves locally — there's no server
+                 behind it, so it only works on the device that holds that
+                 record to begin with. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lendrecord" android:host="record" />
             </intent-filter>
         </activity>
 

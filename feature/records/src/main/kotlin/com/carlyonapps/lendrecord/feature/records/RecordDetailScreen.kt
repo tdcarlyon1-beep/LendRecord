@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -14,10 +15,12 @@ import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -29,9 +32,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 
-/** Part 7 — every record's detail screen. QR actions are a Phase 4+
- * follow-up (see IMPLEMENTATION_STATUS.md); Edit / Mark Returned / Archive /
- * Photos / PDF receipt are wired now. */
+/** Part 7 — every record's detail screen. Edit is a Phase 5 follow-up; Mark
+ * Returned / Archive / Photos / PDF receipt / QR code are wired now. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordDetailScreen(
@@ -42,6 +44,7 @@ fun RecordDetailScreen(
     val record by viewModel.record.collectAsState()
     val photos by viewModel.photos.collectAsState()
     var showArchiveConfirm by remember { mutableStateOf(false) }
+    var showQrCode by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
@@ -122,11 +125,15 @@ fun RecordDetailScreen(
                             putExtra(Intent.EXTRA_STREAM, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        context.startActivity(Intent.createChooser(shareIntent, "Share receipt"))
+        context.startActivity(Intent.createChooser(shareIntent, "Share receipt"))
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(6.dp)); Text("Share Receipt (PDF)") }
+
+            OutlinedButton(onClick = { showQrCode = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.QrCode, null); Spacer(Modifier.width(6.dp)); Text("Show QR Code")
+            }
 
             Spacer(Modifier.height(LendRecordSpacing.md))
             if (r.status.name != "RETURNED" && r.status.name != "ARCHIVED") {
@@ -143,6 +150,28 @@ fun RecordDetailScreen(
             text = { Text("Archived records are hidden from your active lists but kept in full, with their history, so nothing is lost.") },
             confirmButton = { TextButton(onClick = { viewModel.archive(); showArchiveConfirm = false; onBack() }) { Text("Archive") } },
             dismissButton = { TextButton(onClick = { showArchiveConfirm = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (showQrCode) {
+        val r = record
+        AlertDialog(
+            onDismissRequest = { showQrCode = false },
+            title = { Text("Scan to open this record") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+                    if (r != null) {
+                        val qrBitmap = remember(r.id) { QrCodeGenerator.generate(deepLinkUriFor(r.id), 512) }
+                        Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR code linking to this record", modifier = Modifier.size(220.dp))
+                    }
+                    Text(
+                        "Print or stick this next to the item. Scanning it with any phone's camera opens this record directly — no account or internet needed, but only on a phone that already has LendRecord with this record on it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showQrCode = false }) { Text("Done") } },
         )
     }
 }

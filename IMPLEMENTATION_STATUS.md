@@ -60,12 +60,23 @@ should be described as finished until it demonstrably is.
       hands it to the system share sheet via `FileProvider`. The file lives
       only in the app's cache (`ReceiptPdfGenerator`); it's a share-once
       artifact, not something the app keeps.
+- [x] **QR codes** (Part 14): "Show QR Code" on Record Detail encodes a
+      `lendrecord://record/<id>` link, generated with ZXing's pure-Java QR
+      encoder (`QrCodeGenerator`) — the one new third-party dependency added
+      in Phase 4, chosen because hand-rolling QR/Reed-Solomon encoding
+      unverified (no compiler in this sandbox) was the real risk, not a
+      mature library. A matching intent-filter on `MainActivity` means any
+      QR scanner, including the phone's own camera app, can open the link
+      straight into LendRecord's Record Detail screen (`android:launchMode
+      ="singleTop"` + `onNewIntent` handle it even if the app's already
+      open). There's no server behind this: it only ever resolves on a
+      device that already holds that record, which fits an app explicitly
+      scoped to local, offline personal records.
 
 ## Deliberately stubbed / not yet built
 
 These are not hidden — each has a clear comment in the code pointing here.
 
-- [ ] **QR codes** (Part 14)
 - [ ] **Statistics/insights screen** (Part 17)
 - [ ] **Additional themes** (Midnight/Slate/Ocean/Light Professional — the
       theming seam exists in `core/designsystem`, just not populated)
