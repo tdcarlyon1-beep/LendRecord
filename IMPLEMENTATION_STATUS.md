@@ -347,7 +347,20 @@ should be described as finished until it demonstrably is.
       `ReturnRequest` and only calling its `onDone` callback after the
       repository call completes, `archive` archiving the right id, and
       `addPhoto`/`deletePhoto` delegating correctly.
-    - Still not done: ViewModel tests for the other 7 ViewModels, Room DAO
+    - Added `PersonDetailViewModelTest` (5 cases) in `feature:people`, with
+      its own small `FakePersonRepository`/`FakeLoanRepository` (test fakes
+      live per-module, since each feature module's test source set can't see
+      another module's). This one surfaced a real subtlety worth noting:
+      `toggleFavourite()`/`updateDetails()` read `person.value` directly, and
+      because `person` is built with `SharingStarted.WhileSubscribed(5000)`,
+      that value stays at its initial `null` until something actually
+      subscribes to the StateFlow — the fake's data doesn't arrive just
+      because the ViewModel was constructed. Tests that need a loaded person
+      call `vm.person.first()` first to trigger that subscription. Covers:
+      both action methods no-op with no current person loaded, toggling
+      favourite status, rejecting a blank name without saving, saving valid
+      detail edits, and archiving.
+    - Still not done: ViewModel tests for the other 6 ViewModels, Room DAO
       tests, Compose UI tests, navigation tests, billing/backup/migration
       tests — same reasons as above (most need a device/emulator this
       sandbox doesn't have). The fake-repository pattern established here
