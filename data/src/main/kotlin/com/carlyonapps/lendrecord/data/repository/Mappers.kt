@@ -10,6 +10,7 @@ import com.carlyonapps.lendrecord.domain.model.*
 import com.carlyonapps.lendrecord.core.database.entity.LoanDirection as DbDirection
 import com.carlyonapps.lendrecord.core.database.entity.ItemCondition as DbCondition
 import com.carlyonapps.lendrecord.core.database.entity.PhotoPurpose as DbPhotoPurpose
+import com.carlyonapps.lendrecord.core.database.entity.ActivityType as DbActivityType
 
 fun DbDirection.toDomain() = if (this == DbDirection.LENT) LoanDirection.LENT else LoanDirection.BORROWED
 fun LoanDirection.toDb() = if (this == LoanDirection.LENT) DbDirection.LENT else DbDirection.BORROWED
@@ -17,6 +18,7 @@ fun DbCondition.toDomain() = ItemCondition.valueOf(name)
 fun ItemCondition.toDb() = DbCondition.valueOf(name)
 fun DbPhotoPurpose.toDomain() = PhotoPurpose.valueOf(name)
 fun PhotoPurpose.toDb() = DbPhotoPurpose.valueOf(name)
+fun DbActivityType.toDomain() = ActivityType.valueOf(name)
 
 fun PersonEntity.toDomain() = Person(id, name, phone, email, address, photoPath, notes, isFavourite)
 fun ItemEntity.toDomain(categoryName: String?) = Item(id, name, categoryName, description, brand, model, serialNumber, estimatedValue, notes)

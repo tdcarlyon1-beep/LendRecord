@@ -45,7 +45,7 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
         NavHost(navController = navController, startDestination = LendRecordDestination.Home.route, modifier = Modifier.padding(padding)) {
 
             composable(LendRecordDestination.Home.route) {
-                val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(container.loanRepository))
+                val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(container.loanRepository, container.activityRepository))
                 HomeScreen(
                     viewModel = vm,
                     onViewLent = { navController.navigate(LendRecordDestination.Lent.route) },
@@ -117,7 +117,7 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
                 arguments = listOf(navArgument("recordId") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val recordId = backStackEntry.arguments?.getString("recordId")!!
-                val vm: RecordDetailViewModel = viewModel(factory = RecordDetailViewModel.Factory(recordId, container.loanRepository, container.photoRepository))
+                val vm: RecordDetailViewModel = viewModel(factory = RecordDetailViewModel.Factory(recordId, container.loanRepository, container.photoRepository, container.activityRepository))
                 RecordDetailScreen(
                     viewModel = vm,
                     onBack = { navController.popBackStack() },
@@ -130,7 +130,7 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
                 arguments = listOf(navArgument("recordId") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val recordId = backStackEntry.arguments?.getString("recordId")!!
-                val vm: RecordDetailViewModel = viewModel(factory = RecordDetailViewModel.Factory(recordId, container.loanRepository, container.photoRepository))
+                val vm: RecordDetailViewModel = viewModel(factory = RecordDetailViewModel.Factory(recordId, container.loanRepository, container.photoRepository, container.activityRepository))
                 ReturnRecordScreen(
                     viewModel = vm,
                     onDone = { navController.popBackStack(LendRecordDestination.Home.route, inclusive = false) },

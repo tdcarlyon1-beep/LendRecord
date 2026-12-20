@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordColor
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
+import com.carlyonapps.lendrecord.domain.model.ActivityEntry
+import com.carlyonapps.lendrecord.domain.model.ActivityType
 import com.carlyonapps.lendrecord.domain.model.LoanRecord
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,6 +102,60 @@ fun HomeScreen(
                 )
             }
         }
+
+        if (state.recentActivity.isNotEmpty()) {
+            item { SectionHeader("Recent Activity", LendRecordColor.ProfessionalBlue) }
+            items(state.recentActivity, key = { it.id }) { entry ->
+                ActivityRow(entry, onClick = { entry.loanRecordId?.let(onOpenRecord) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityRow(entry: ActivityEntry, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(homeActivityDescription(entry)) },
+        supportingContent = { Text(java.text.SimpleDateFormat("d MMM, h:mm a").format(java.util.Date(entry.timestamp))) },
+        leadingContent = { Icon(homeActivityIcon(entry.type), contentDescription = null) },
+        modifier = Modifier.clickable(enabled = entry.loanRecordId != null, onClick = onClick),
+    )
+}
+
+/** Same per-type presentation as feature/records' ActivityTimeline, kept as
+ *  its own small copy here rather than a new feature-to-feature dependency —
+ *  feature/home has never depended on feature/records, and this is the only
+ *  thing that would need it. Unlike that per-record timeline, these entries
+ *  always carry [ActivityEntry.itemName] (this feed spans every record), so
+ *  every row names what it's about. */
+private fun homeActivityIcon(type: ActivityType) = when (type) {
+    ActivityType.RECORD_CREATED -> Icons.Default.History
+    ActivityType.ITEM_HANDED_OVER -> Icons.Default.History
+    ActivityType.RETURN_DATE_CHANGED -> Icons.Default.Schedule
+    ActivityType.REMINDER_CHANGED -> Icons.Default.NotificationsActive
+    ActivityType.NOTES_UPDATED -> Icons.Default.NoteAlt
+    ActivityType.PHOTO_ADDED -> Icons.Default.Image
+    ActivityType.CONDITION_CHANGED -> Icons.Default.Edit
+    ActivityType.ITEM_RETURNED -> Icons.Default.AssignmentReturn
+    ActivityType.RECORD_REOPENED -> Icons.Default.Replay
+    ActivityType.RECORD_ARCHIVED -> Icons.Default.Archive
+    ActivityType.OTHER -> Icons.Default.CheckCircle
+}
+
+private fun homeActivityDescription(entry: ActivityEntry): String {
+    val subject = entry.itemName?.let { "“$it”" } ?: "A record"
+    return when (entry.type) {
+        ActivityType.RECORD_CREATED -> "$subject created"
+        ActivityType.ITEM_HANDED_OVER -> "$subject handed over"
+        ActivityType.RETURN_DATE_CHANGED -> "Return date changed for $subject"
+        ActivityType.REMINDER_CHANGED -> "Reminder changed for $subject"
+        ActivityType.NOTES_UPDATED -> "Notes updated for $subject"
+        ActivityType.PHOTO_ADDED -> "Photo added to $subject"
+        ActivityType.CONDITION_CHANGED -> "Condition updated for $subject"
+        ActivityType.ITEM_RETURNED -> "$subject marked as returned"
+        ActivityType.RECORD_REOPENED -> "$subject reopened"
+        ActivityType.RECORD_ARCHIVED -> "$subject archived"
+        ActivityType.OTHER -> entry.newValue ?: "$subject updated"
     }
 }
 

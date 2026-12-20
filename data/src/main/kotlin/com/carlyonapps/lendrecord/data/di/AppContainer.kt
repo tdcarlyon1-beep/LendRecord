@@ -8,10 +8,12 @@ import com.carlyonapps.lendrecord.data.datastore.DataStoreAppLockPreferencesRepo
 import com.carlyonapps.lendrecord.data.datastore.DataStoreReminderPreferencesRepository
 import com.carlyonapps.lendrecord.data.datastore.DataStoreThemePreferencesRepository
 import com.carlyonapps.lendrecord.data.reminders.WorkManagerReminderScheduler
+import com.carlyonapps.lendrecord.data.repository.ActivityRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.BackupRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.LoanRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PersonRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PhotoRepositoryImpl
+import com.carlyonapps.lendrecord.domain.repository.ActivityRepository
 import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.BackupRepository
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
@@ -36,6 +38,8 @@ class AppContainer(context: Context, externalScope: CoroutineScope) {
     val personRepository: PersonRepository = PersonRepositoryImpl(database.personDao())
 
     val photoRepository: PhotoRepository = PhotoRepositoryImpl(appContext, database.photoDao())
+
+    val activityRepository: ActivityRepository = ActivityRepositoryImpl(database.activityLogDao())
 
     val reminderPreferencesRepository: ReminderPreferencesRepository = DataStoreReminderPreferencesRepository(appContext)
 

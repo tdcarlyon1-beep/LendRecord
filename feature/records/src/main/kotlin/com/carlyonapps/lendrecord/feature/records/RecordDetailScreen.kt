@@ -23,8 +23,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.AssignmentReturn
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Schedule
 import androidx.core.content.FileProvider
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
+import com.carlyonapps.lendrecord.domain.model.ActivityEntry
+import com.carlyonapps.lendrecord.domain.model.ActivityType
 import com.carlyonapps.lendrecord.domain.model.LoanDirection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,6 +55,7 @@ fun RecordDetailScreen(
 ) {
     val record by viewModel.record.collectAsState()
     val photos by viewModel.photos.collectAsState()
+    val activity by viewModel.activity.collectAsState()
     var showArchiveConfirm by remember { mutableStateOf(false) }
     var showQrCode by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -135,6 +148,12 @@ fun RecordDetailScreen(
                 Icon(Icons.Default.QrCode, null); Spacer(Modifier.width(6.dp)); Text("Show QR Code")
             }
 
+            if (activity.isNotEmpty()) {
+                Spacer(Modifier.height(LendRecordSpacing.sm))
+                Text("Activity", style = MaterialTheme.typography.titleSmall)
+                ActivityTimeline(activity)
+            }
+
             Spacer(Modifier.height(LendRecordSpacing.md))
             if (r.status.name != "RETURNED" && r.status.name != "ARCHIVED") {
                 Button(onClick = onMarkReturned, modifier = Modifier.fillMaxWidth()) { Text("Mark as Returned") }
@@ -181,5 +200,72 @@ private fun DetailRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * This record's own audit trail (Part 16/24) — a plain read-only timeline,
+ * newest first. Nothing here is editable: the log is append-only by design,
+ * so a row that looks wrong means the record itself was changed again, not
+ * that this entry can be corrected.
+ */
+@Composable
+internal fun ActivityTimeline(entries: List<ActivityEntry>) {
+    val timeFormat = remember { SimpleDateFormat("d MMM yyyy, h:mm a") }
+    Column(verticalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+        entries.forEach { entry ->
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    activityIcon(entry.type),
+                    contentDescription = null,
+                    modifier = Modifier.padding(top = 2.dp).size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(LendRecordSpacing.sm))
+                Column {
+                    Text(activityDescription(entry), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        timeFormat.format(Date(entry.timestamp)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun activityIcon(type: ActivityType) = when (type) {
+    ActivityType.RECORD_CREATED -> Icons.Default.History
+    ActivityType.ITEM_HANDED_OVER -> Icons.Default.History
+    ActivityType.RETURN_DATE_CHANGED -> Icons.Default.Schedule
+    ActivityType.REMINDER_CHANGED -> Icons.Default.NotificationsActive
+    ActivityType.NOTES_UPDATED -> Icons.Default.NoteAlt
+    ActivityType.PHOTO_ADDED -> Icons.Default.Image
+    ActivityType.CONDITION_CHANGED -> Icons.Default.Edit
+    ActivityType.ITEM_RETURNED -> Icons.Default.AssignmentReturn
+    ActivityType.RECORD_REOPENED -> Icons.Default.Replay
+    ActivityType.RECORD_ARCHIVED -> Icons.Default.Archive
+    ActivityType.OTHER -> Icons.Default.CheckCircle
+}
+
+/** A human-readable sentence for one activity entry. [entry.itemName] is only
+ *  set when the entry comes from a cross-record feed (Home's Recent Activity
+ *  card) — inside a record's own detail screen it's left out, since the
+ *  record is already on screen. */
+internal fun activityDescription(entry: ActivityEntry): String {
+    val subject = entry.itemName?.let { "“$it”" }
+    return when (entry.type) {
+        ActivityType.RECORD_CREATED -> if (subject != null) "Record created for $subject" else "Record created"
+        ActivityType.ITEM_HANDED_OVER -> if (subject != null) "$subject handed over" else "Item handed over"
+        ActivityType.RETURN_DATE_CHANGED -> if (subject != null) "Return date changed for $subject" else "Return date changed"
+        ActivityType.REMINDER_CHANGED -> if (subject != null) "Reminder changed for $subject" else "Reminder changed"
+        ActivityType.NOTES_UPDATED -> if (subject != null) "Notes updated for $subject" else "Notes updated"
+        ActivityType.PHOTO_ADDED -> if (subject != null) "Photo added to $subject" else "Photo added"
+        ActivityType.CONDITION_CHANGED -> if (subject != null) "Condition updated for $subject" else "Condition updated"
+        ActivityType.ITEM_RETURNED -> if (subject != null) "$subject marked as returned" else "Marked as returned"
+        ActivityType.RECORD_REOPENED -> if (subject != null) "$subject reopened" else "Record reopened"
+        ActivityType.RECORD_ARCHIVED -> if (subject != null) "$subject archived" else "Record archived"
+        ActivityType.OTHER -> entry.newValue ?: "Updated"
     }
 }

@@ -191,8 +191,25 @@ should be described as finished until it demonstrably is.
 - [ ] **Google Play Billing** (Remove Ads £2.99, LendRecord Plus £7.99) — the
       `PurchaseEntitlementEntity`/DAO exist as a seam, nothing purchases yet
 - [ ] **AdMob + UMP consent**
-- [ ] **Activity/audit trail UI** (the DAO + entity exist and are written to
-      on create/return/archive; there's no screen showing it yet)
+- [x] **Activity/audit trail UI**: the append-only `activity_log` table (Part
+      16/24) now has two consumers. Record Detail shows that record's own
+      history as a plain read-only timeline (icon, plain-English description,
+      timestamp) via `ActivityRepository.observeForLoan()` — no join needed,
+      since the record is already on screen. Home gets a new "Recent
+      Activity" section showing the 5 most recent events across every
+      record, via `ActivityRepository.observeRecent()`, which resolves item/
+      person names through a single joined query
+      (`ActivityLogDao.observeRecentWithNames()`, following the same
+      SQL-side-aggregation pattern used for Statistics and CSV export rather
+      than an N+1 lookup per row); tapping a row opens that record. Only the
+      three event types already being logged (record created, item returned,
+      record archived) have real data today — the others in `ActivityType`
+      (notes/condition/reminder/return-date changed, photo added, reopened)
+      are mapped and rendered but nothing writes them yet, since no edit flow
+      exists to trigger them. `ActivityRepository` is read-only by design:
+      each event is logged at its own point of change in `LoanRepositoryImpl`
+      rather than through this interface, so the trail can't drift from what
+      actually happened.
 - [ ] **Person Detail screen** (tapping a person in People currently does nothing)
 - [ ] **Date pickers** for start/return date (fields exist; no picker dialog wired)
 - [ ] Automated tests (unit, Room, ViewModel, UI, navigation, billing, backup, migration)
