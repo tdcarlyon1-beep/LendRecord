@@ -6,20 +6,42 @@ import androidx.lifecycle.viewModelScope
 import com.carlyonapps.lendrecord.domain.model.DarkModePreference
 import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
+import com.carlyonapps.lendrecord.domain.repository.BackupRepository
 import com.carlyonapps.lendrecord.domain.repository.ReminderPreferencesRepository
+import com.carlyonapps.lendrecord.domain.repository.RestoreResult
 import com.carlyonapps.lendrecord.domain.repository.ThemePreferencesRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Data/purchase prefs will back onto core/billing in later Phase 5-6 work.
- * Reminders (Part 12), Appearance/themes (Part 23) and App Lock (Part 19.4)
- * are wired up now. */
+/** Part 19.6 backup/restore states. */
+sealed class BackupExportState {
+    data object Idle : BackupExportState()
+    data object InProgress : BackupExportState()
+    data class Ready(val data: ByteArray) : BackupExportState()
+    data class Failed(val message: String) : BackupExportState()
+}
+
+sealed class BackupRestoreState {
+    data object Idle : BackupRestoreState()
+    data object InProgress : BackupRestoreState()
+    data object Success : BackupRestoreState()
+    data object WrongPasswordOrCorrupted : BackupRestoreState()
+    data class UnsupportedVersion(val foundVersion: Int) : BackupRestoreState()
+    data class Failed(val message: String) : BackupRestoreState()
+}
+
+/** Purchase prefs will back onto core/billing in later Phase 5-6 work.
+ * Reminders (Part 12), Appearance/themes (Part 23), App Lock (Part 19.4) and
+ * encrypted manual backup/restore (Part 19.6) are wired up now. */
 class SettingsViewModel(
     private val reminderPreferences: ReminderPreferencesRepository,
     private val themePreferences: ThemePreferencesRepository,
     private val appLockPreferences: AppLockPreferencesRepository,
+    private val backupRepository: BackupRepository,
 ) : ViewModel() {
 
     val remindersEnabled: StateFlow<Boolean> =
@@ -36,6 +58,12 @@ class SettingsViewModel(
 
     val appLockEnabled: StateFlow<Boolean> =
         appLockPreferences.enabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    private val _exportState = MutableStateFlow<BackupExportState>(BackupExportState.Idle)
+    val exportState: StateFlow<BackupExportState> = _exportState.asStateFlow()
+
+    private val _restoreState = MutableStateFlow<BackupRestoreState>(BackupRestoreState.Idle)
+    val restoreState: StateFlow<BackupRestoreState> = _restoreState.asStateFlow()
 
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch { reminderPreferences.setEnabled(enabled) }
@@ -57,13 +85,49 @@ class SettingsViewModel(
         viewModelScope.launch { appLockPreferences.setEnabled(enabled) }
     }
 
+    fun startBackupExport(password: String) {
+        _exportState.value = BackupExportState.InProgress
+        viewModelScope.launch {
+            _exportState.value = try {
+                BackupExportState.Ready(backupRepository.createBackup(password))
+            } catch (e: Exception) {
+                BackupExportState.Failed(e.message ?: "Couldn't create the backup.")
+            }
+        }
+    }
+
+    fun resetExportState() {
+        _exportState.value = BackupExportState.Idle
+    }
+
+    fun startBackupRestore(password: String, backupData: ByteArray) {
+        _restoreState.value = BackupRestoreState.InProgress
+        viewModelScope.launch {
+            _restoreState.value = try {
+                when (val result = backupRepository.restoreBackup(password, backupData)) {
+                    is RestoreResult.Success -> BackupRestoreState.Success
+                    is RestoreResult.WrongPasswordOrCorrupted -> BackupRestoreState.WrongPasswordOrCorrupted
+                    is RestoreResult.UnsupportedVersion -> BackupRestoreState.UnsupportedVersion(result.foundVersion)
+                }
+            } catch (e: Exception) {
+                BackupRestoreState.Failed(e.message ?: "Couldn't restore that backup.")
+            }
+        }
+    }
+
+    fun resetRestoreState() {
+        _restoreState.value = BackupRestoreState.Idle
+    }
+
     class Factory(
         private val reminderPreferences: ReminderPreferencesRepository,
         private val themePreferences: ThemePreferencesRepository,
         private val appLockPreferences: AppLockPreferencesRepository,
+        private val backupRepository: BackupRepository,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            @Suppress("UNCHECKED_CAST") return SettingsViewModel(reminderPreferences, themePreferences, appLockPreferences) as T
+            @Suppress("UNCHECKED_CAST")
+            return SettingsViewModel(reminderPreferences, themePreferences, appLockPreferences, backupRepository) as T
         }
     }
 }

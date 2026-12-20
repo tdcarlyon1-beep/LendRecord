@@ -14,4 +14,15 @@ interface CategoryDao {
 
     @Upsert
     suspend fun upsert(category: CategoryEntity)
+
+    // --- Part 19.6: encrypted manual backup/restore ---------------------------
+
+    @Query("SELECT * FROM categories")
+    suspend fun getAllForBackup(): List<CategoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(categories: List<CategoryEntity>)
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAllForRestore()
 }

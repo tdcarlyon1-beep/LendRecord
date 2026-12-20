@@ -73,6 +73,18 @@ interface LoanRecordDao {
         "JOIN people p ON lr.personId = p.id GROUP BY lr.personId ORDER BY loanCount DESC LIMIT :limit"
     )
     suspend fun topPeopleByLoanCount(limit: Int): List<PersonLoanCountRow>
+
+    // --- Part 19.6: encrypted manual backup/restore ---------------------------
+
+    @Query("SELECT * FROM loan_records")
+    suspend fun getAllForBackup(): List<LoanRecordEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(records: List<LoanRecordEntity>)
+
+    /** Cascades to accessories/photos/reminders via their own FK onDelete. */
+    @Query("DELETE FROM loan_records")
+    suspend fun deleteAllForRestore()
 }
 
 data class PersonLoanCountRow(val personName: String, val loanCount: Int)

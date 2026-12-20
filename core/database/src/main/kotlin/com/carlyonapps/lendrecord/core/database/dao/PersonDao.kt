@@ -25,4 +25,17 @@ interface PersonDao {
     // integrity requirement (their loan history must survive).
     @Query("UPDATE people SET isArchived = 1 WHERE id = :id")
     suspend fun archive(id: String)
+
+    // --- Part 19.6: encrypted manual backup/restore ---------------------------
+    // Unfiltered, unlike observeActive() — a backup must also capture archived
+    // people, or restoring would silently lose them.
+
+    @Query("SELECT * FROM people")
+    suspend fun getAllForBackup(): List<PersonEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(people: List<PersonEntity>)
+
+    @Query("DELETE FROM people")
+    suspend fun deleteAllForRestore()
 }

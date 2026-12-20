@@ -15,6 +15,8 @@ android {
 dependencies {
     api(project(":domain"))
     implementation(project(":core:database"))
+    // Part 19.6: BackupRepositoryImpl uses BackupCrypto for the encrypted backup/restore feature.
+    implementation(project(":core:security"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime.ktx)

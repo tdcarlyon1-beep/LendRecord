@@ -23,4 +23,14 @@ interface PhotoDao {
 
     @Query("SELECT filePath FROM photos WHERE loanRecordId = :loanRecordId")
     suspend fun filePathsForLoan(loanRecordId: String): List<String>
+
+    // --- Part 19.6: encrypted manual backup/restore ---------------------------
+    // No deleteAllForRestore() here — photos cascade-delete along with their
+    // parent loan_records row (see LoanRecordDao.deleteAllForRestore).
+
+    @Query("SELECT * FROM photos")
+    suspend fun getAllForBackup(): List<PhotoEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(photos: List<PhotoEntity>)
 }

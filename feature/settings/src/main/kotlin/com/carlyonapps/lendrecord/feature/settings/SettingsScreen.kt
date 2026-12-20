@@ -1,16 +1,25 @@
 package com.carlyonapps.lendrecord.feature.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
@@ -102,7 +111,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 )
             }
         }
-        SettingsSection("Data") { Text("Backup, restore, export, import — Phase 5 (encrypted manual backup)") }
+        BackupRestoreSection(viewModel)
         SettingsSection("Purchases") { Text("Remove Ads · LendRecord Plus · Restore purchases — Phase 6 (core/billing)") }
         SettingsSection("About") { Text("LendRecord 0.1.0 · Know what you've lent. Know what you've borrowed. Never lose track.") }
     }
@@ -131,4 +140,202 @@ private fun SettingsSection(title: String, content: @Composable ColumnScope.() -
             content()
         }
     }
+}
+
+/**
+ * Part 19.6 — encrypted manual backup & restore. A password dialog for
+ * export, a confirm-then-pick-file-then-password flow for restore (since
+ * restoring destroys the device's current data, the "this can't be undone"
+ * warning comes before the file picker, not after), and simple AlertDialogs
+ * for every result — this screen has no Scaffold/SnackbarHost of its own.
+ */
+@Composable
+private fun BackupRestoreSection(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val exportState by viewModel.exportState.collectAsState()
+    val restoreState by viewModel.restoreState.collectAsState()
+
+    var showBackupPasswordDialog by rememberSaveable { mutableStateOf(false) }
+    var showRestoreWarningDialog by rememberSaveable { mutableStateOf(false) }
+    var showRestorePasswordDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingRestoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+
+    val saveBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val data = (exportState as? BackupExportState.Ready)?.data
+        if (uri != null && data != null) {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(data) }
+        }
+        viewModel.resetExportState()
+    }
+
+    val openBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val bytes = uri?.let { context.contentResolver.openInputStream(it)?.use { input -> input.readBytes() } }
+        if (bytes != null) {
+            pendingRestoreBytes = bytes
+            showRestorePasswordDialog = true
+        }
+    }
+
+    // The export flow produces the file in two steps — encrypt, then let the
+    // user choose where to save it — so this fires the save picker the
+    // moment the (possibly slow) encryption step finishes.
+    LaunchedEffect(exportState) {
+        if (exportState is BackupExportState.Ready) {
+            saveBackupLauncher.launch("lendrecord-backup-${System.currentTimeMillis()}.lrbk")
+        }
+    }
+
+    SettingsSection("Data") {
+        Text("Back up all your items, people and loan records to an encrypted file you keep yourself.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(LendRecordSpacing.sm))
+        Row(horizontalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+            OutlinedButton(onClick = { showBackupPasswordDialog = true }, enabled = exportState !is BackupExportState.InProgress) {
+                Text("Back up now")
+            }
+            OutlinedButton(onClick = { showRestoreWarningDialog = true }, enabled = restoreState !is BackupRestoreState.InProgress) {
+                Text("Restore from backup")
+            }
+        }
+        if (exportState is BackupExportState.InProgress || restoreState is BackupRestoreState.InProgress) {
+            Spacer(Modifier.height(LendRecordSpacing.sm))
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    }
+
+    if (showBackupPasswordDialog) {
+        PasswordPromptDialog(
+            title = "Back up now",
+            message = "Choose a password for this backup. You'll need it to restore from this file later — LendRecord can't recover it for you if you forget it.",
+            confirmLabel = "Back up",
+            requireConfirmation = true,
+            onDismiss = { showBackupPasswordDialog = false },
+            onConfirm = { password ->
+                showBackupPasswordDialog = false
+                viewModel.startBackupExport(password)
+            },
+        )
+    }
+
+    if (showRestoreWarningDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestoreWarningDialog = false },
+            title = { Text("Restore from backup?") },
+            text = { Text("This replaces everything currently in LendRecord — every item, person and loan record — with what's in the backup file. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRestoreWarningDialog = false
+                    openBackupLauncher.launch(arrayOf("*/*"))
+                }) { Text("Choose file") }
+            },
+            dismissButton = { TextButton(onClick = { showRestoreWarningDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (showRestorePasswordDialog) {
+        PasswordPromptDialog(
+            title = "Enter backup password",
+            message = "Enter the password this backup was created with.",
+            confirmLabel = "Restore",
+            requireConfirmation = false,
+            onDismiss = {
+                showRestorePasswordDialog = false
+                pendingRestoreBytes = null
+            },
+            onConfirm = { password ->
+                showRestorePasswordDialog = false
+                pendingRestoreBytes?.let { viewModel.startBackupRestore(password, it) }
+                pendingRestoreBytes = null
+            },
+        )
+    }
+
+    if (exportState is BackupExportState.Failed) {
+        AlertDialog(
+            onDismissRequest = viewModel::resetExportState,
+            title = { Text("Backup failed") },
+            text = { Text((exportState as BackupExportState.Failed).message) },
+            confirmButton = { TextButton(onClick = viewModel::resetExportState) { Text("OK") } },
+        )
+    }
+
+    when (restoreState) {
+        is BackupRestoreState.Success -> AlertDialog(
+            onDismissRequest = viewModel::resetRestoreState,
+            title = { Text("Restore complete") },
+            text = { Text("Your data has been restored from the backup.") },
+            confirmButton = { TextButton(onClick = viewModel::resetRestoreState) { Text("OK") } },
+        )
+        is BackupRestoreState.WrongPasswordOrCorrupted -> AlertDialog(
+            onDismissRequest = viewModel::resetRestoreState,
+            title = { Text("Couldn't restore") },
+            text = { Text("That password wasn't right for this file, or the file isn't a valid LendRecord backup.") },
+            confirmButton = { TextButton(onClick = viewModel::resetRestoreState) { Text("OK") } },
+        )
+        is BackupRestoreState.UnsupportedVersion -> AlertDialog(
+            onDismissRequest = viewModel::resetRestoreState,
+            title = { Text("Couldn't restore") },
+            text = { Text("This backup was made with a newer version of LendRecord. Update the app, then try restoring again.") },
+            confirmButton = { TextButton(onClick = viewModel::resetRestoreState) { Text("OK") } },
+        )
+        is BackupRestoreState.Failed -> AlertDialog(
+            onDismissRequest = viewModel::resetRestoreState,
+            title = { Text("Restore failed") },
+            text = { Text((restoreState as BackupRestoreState.Failed).message) },
+            confirmButton = { TextButton(onClick = viewModel::resetRestoreState) { Text("OK") } },
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun PasswordPromptDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    requireConfirmation: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    val mismatch = requireConfirmation && confirmPassword.isNotEmpty() && password != confirmPassword
+    val canConfirm = password.isNotBlank() && (!requireConfirmation || password == confirmPassword)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+                Text(message, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (requireConfirmation) {
+                    OutlinedTextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it },
+                        label = { Text("Confirm password") },
+                        singleLine = true,
+                        isError = mismatch,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (mismatch) {
+                        Text("Passwords don't match", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(password) }, enabled = canConfirm) { Text(confirmLabel) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

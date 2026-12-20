@@ -8,10 +8,12 @@ import com.carlyonapps.lendrecord.data.datastore.DataStoreAppLockPreferencesRepo
 import com.carlyonapps.lendrecord.data.datastore.DataStoreReminderPreferencesRepository
 import com.carlyonapps.lendrecord.data.datastore.DataStoreThemePreferencesRepository
 import com.carlyonapps.lendrecord.data.reminders.WorkManagerReminderScheduler
+import com.carlyonapps.lendrecord.data.repository.BackupRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.LoanRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PersonRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PhotoRepositoryImpl
 import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
+import com.carlyonapps.lendrecord.domain.repository.BackupRepository
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.PersonRepository
 import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
@@ -56,6 +58,12 @@ class AppContainer(context: Context, externalScope: CoroutineScope) {
         activityLogDao = database.activityLogDao(),
         reminderScheduler = reminderScheduler,
         isPlusOwned = { database.purchaseEntitlementDao().isOwned(EntitlementProduct.PLUS) ?: false },
+    )
+
+    val backupRepository: BackupRepository = BackupRepositoryImpl(
+        appContext = appContext,
+        database = database,
+        reminderScheduler = reminderScheduler,
     )
 
     init {

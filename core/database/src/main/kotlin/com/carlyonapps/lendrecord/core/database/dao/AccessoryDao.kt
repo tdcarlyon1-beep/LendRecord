@@ -14,4 +14,14 @@ interface AccessoryDao {
 
     @Query("UPDATE accessories SET isReturned = :returned WHERE id = :id")
     suspend fun setReturned(id: String, returned: Boolean)
+
+    // --- Part 19.6: encrypted manual backup/restore ---------------------------
+    // No deleteAllForRestore() here — accessories cascade-delete along with
+    // their parent loan_records row (see LoanRecordDao.deleteAllForRestore).
+
+    @Query("SELECT * FROM accessories")
+    suspend fun getAllForBackup(): List<AccessoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(accessories: List<AccessoryEntity>)
 }

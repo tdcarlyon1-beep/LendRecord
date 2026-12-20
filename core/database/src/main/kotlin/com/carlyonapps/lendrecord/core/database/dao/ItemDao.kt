@@ -20,4 +20,15 @@ interface ItemDao {
         "OR brand LIKE '%' || :query || '%' OR model LIKE '%' || :query || '%' OR serialNumber LIKE '%' || :query || '%'"
     )
     fun search(query: String): Flow<List<ItemEntity>>
+
+    // --- Part 19.6: encrypted manual backup/restore ---------------------------
+
+    @Query("SELECT * FROM items")
+    suspend fun getAllForBackup(): List<ItemEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllForRestore(items: List<ItemEntity>)
+
+    @Query("DELETE FROM items")
+    suspend fun deleteAllForRestore()
 }
