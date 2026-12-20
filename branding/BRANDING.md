@@ -35,9 +35,8 @@ Light theme (deliberately designed, not an inversion): background #F4F6F9,
 cards white, primary text #182333, secondary text #667487, accent #139F91.
 
 ## Typography
-Inter or Manrope (not yet bundled — see IMPLEMENTATION_STATUS.md). System
-default is used as a placeholder so the type *scale* (the actual design
-decision) is correct even before the font files land.
+Inter, bundled as a variable font under `core/designsystem/src/main/res/font`
+(OFL-licensed), mapped to weights 400/500/600/700 + italic in `inter.xml`.
 
 ## What to avoid
 No childish illustrations, no cartoon graphics, no gradients-for-their-own-sake,

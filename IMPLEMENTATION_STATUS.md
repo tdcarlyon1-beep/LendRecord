@@ -57,19 +57,22 @@ These are not hidden — each has a clear comment in the code pointing here.
 - [ ] Accessibility pass, performance pass, device-matrix testing
 - [ ] Play Console store listing, screenshots, Data Safety form, release AAB
 
+## Resolved decisions
+
+1. **Final application ID**: confirmed as `com.carlyonapps.lendrecord`, matching
+   your other apps. Locked in — do not change after first Play Console upload.
+2. **Typeface**: Inter, confirmed. Bundled as a variable font (OFL-licensed)
+   under `core/designsystem/src/main/res/font/inter_variable.ttf` +
+   `inter_variable_italic.ttf`, mapped to weights 400/500/600/700 + italic via
+   `res/font/inter.xml`, wired into `LendRecordTypography` in `Type.kt`.
+   Licence text: `core/designsystem/INTER_FONT_LICENSE_OFL.txt`.
+3. **GitHub**: live at github.com/tdcarlyon1-beep/lendrecord.
+
 ## Needs your input (genuine decisions, per the spec's own Part 30 rules)
 
-1. **Final application ID.** Provisionally `com.carlyonapps.lendrecord` to
-   match your other apps. This locks in permanently on first Play Console
-   upload — say if you want something different before then.
-2. **Typeface.** The spec asks for Inter or Manrope; neither is bundled yet
-   (both are open-licence/Google Fonts and fine to use — just need the actual
-   font files added under `core/designsystem/src/main/res/font`).
-3. **AdMob App ID + ad unit IDs** and **Play Billing product IDs** — these can
+1. **AdMob App ID + ad unit IDs** and **Play Billing product IDs** — these can
    only be created inside your own AdMob/Play Console accounts; the code has
    clearly marked placeholders waiting for them.
-4. **Whether you want this on GitHub** so you can watch commits/build activity
-   live in Chrome, the way you like to for your other projects.
 
 ## Why this wasn't built end-to-end in one pass
 

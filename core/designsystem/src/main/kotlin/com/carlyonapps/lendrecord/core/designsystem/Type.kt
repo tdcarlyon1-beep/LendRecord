@@ -2,14 +2,16 @@ package com.carlyonapps.lendrecord.core.designsystem
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Part 3.3 — a modern, highly legible system font stands in for Inter/Manrope
-// until those fonts are added under core/designsystem/src/main/res/font (they
-// need their own licence check before bundling — flagged in IMPLEMENTATION_STATUS.md).
-private val LendRecordFontFamily = FontFamily.Default
+// Part 3.3 — Inter, bundled as a variable font under res/font and licensed
+// under the SIL Open Font License 1.1 (see INTER_FONT_LICENSE_OFL.txt).
+// res/font/inter.xml maps the single variable TTF to each static weight below,
+// so Compose resolves the right weight automatically per TextStyle.
+private val LendRecordFontFamily = FontFamily(Font(R.font.inter))
 
 val LendRecordTypography = Typography(
     headlineLarge = TextStyle(fontFamily = LendRecordFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp),

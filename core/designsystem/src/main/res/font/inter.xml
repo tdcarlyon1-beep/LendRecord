@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Inter (variable font), bundled under the SIL Open Font License 1.1.
+  See ../../../../INTER_FONT_LICENSE_OFL.txt for the full licence text.
+  Source: https://github.com/google/fonts/tree/main/ofl/inter
+
+  This file maps the single variable TTF to the specific static weights
+  LendRecordTypography asks for, via fontVariationSettings — no extra
+  static font files are needed. Requires minSdk 26+ (this app's minSdk is 26).
+-->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font
+        android:fontStyle="normal"
+        android:fontWeight="400"
+        android:font="@font/inter_variable"
+        app:fontStyle="normal"
+        app:fontWeight="400"
+        app:fontVariationSettings="'wght' 400" />
+    <font
+        android:fontStyle="normal"
+        android:fontWeight="500"
+        android:font="@font/inter_variable"
+        app:fontStyle="normal"
+        app:fontWeight="500"
+        app:fontVariationSettings="'wght' 500" />
+    <font
+        android:fontStyle="normal"
+        android:fontWeight="600"
+        android:font="@font/inter_variable"
+        app:fontStyle="normal"
+        app:fontWeight="600"
+        app:fontVariationSettings="'wght' 600" />
+    <font
+        android:fontStyle="normal"
+        android:fontWeight="700"
+        android:font="@font/inter_variable"
+        app:fontStyle="normal"
+        app:fontWeight="700"
+        app:fontVariationSettings="'wght' 700" />
+    <font
+        android:fontStyle="italic"
+        android:fontWeight="400"
+        android:font="@font/inter_variable_italic"
+        app:fontStyle="italic"
+        app:fontWeight="400"
+        app:fontVariationSettings="'wght' 400" />
+</font-family>
