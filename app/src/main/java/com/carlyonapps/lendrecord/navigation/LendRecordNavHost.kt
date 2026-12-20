@@ -77,7 +77,11 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
 
             composable(LendRecordDestination.Settings.route) {
                 val vm: SettingsViewModel = viewModel(
-                    factory = SettingsViewModel.Factory(container.reminderPreferencesRepository, container.themePreferencesRepository),
+                    factory = SettingsViewModel.Factory(
+                        container.reminderPreferencesRepository,
+                        container.themePreferencesRepository,
+                        container.appLockPreferencesRepository,
+                    ),
                 )
                 SettingsScreen(vm)
             }

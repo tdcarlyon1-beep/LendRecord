@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.carlyonapps.lendrecord.domain.model.DarkModePreference
 import com.carlyonapps.lendrecord.domain.model.ThemeVariant
+import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.ReminderPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.ThemePreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,12 +13,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Security/data/purchase prefs will back onto core/billing in later Phase
- * 4-6 work. Reminders (Part 12) and Appearance/themes (Part 23) are wired up
- * now. */
+/** Data/purchase prefs will back onto core/billing in later Phase 5-6 work.
+ * Reminders (Part 12), Appearance/themes (Part 23) and App Lock (Part 19.4)
+ * are wired up now. */
 class SettingsViewModel(
     private val reminderPreferences: ReminderPreferencesRepository,
     private val themePreferences: ThemePreferencesRepository,
+    private val appLockPreferences: AppLockPreferencesRepository,
 ) : ViewModel() {
 
     val remindersEnabled: StateFlow<Boolean> =
@@ -31,6 +33,9 @@ class SettingsViewModel(
 
     val darkModePreference: StateFlow<DarkModePreference> =
         themePreferences.darkModePreference.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DarkModePreference.SYSTEM)
+
+    val appLockEnabled: StateFlow<Boolean> =
+        appLockPreferences.enabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch { reminderPreferences.setEnabled(enabled) }
@@ -48,12 +53,17 @@ class SettingsViewModel(
         viewModelScope.launch { themePreferences.setDarkModePreference(preference) }
     }
 
+    fun setAppLockEnabled(enabled: Boolean) {
+        viewModelScope.launch { appLockPreferences.setEnabled(enabled) }
+    }
+
     class Factory(
         private val reminderPreferences: ReminderPreferencesRepository,
         private val themePreferences: ThemePreferencesRepository,
+        private val appLockPreferences: AppLockPreferencesRepository,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            @Suppress("UNCHECKED_CAST") return SettingsViewModel(reminderPreferences, themePreferences) as T
+            @Suppress("UNCHECKED_CAST") return SettingsViewModel(reminderPreferences, themePreferences, appLockPreferences) as T
         }
     }
 }

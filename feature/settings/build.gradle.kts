@@ -16,6 +16,7 @@ android {
 }
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:security"))
     implementation(project(":domain"))
 
     implementation(libs.androidx.core.ktx)

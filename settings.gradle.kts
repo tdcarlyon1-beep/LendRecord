@@ -18,6 +18,7 @@ rootProject.name = "LendRecord"
 include(":app")
 include(":core:designsystem")
 include(":core:database")
+include(":core:security")
 include(":domain")
 include(":data")
 include(":feature:home")

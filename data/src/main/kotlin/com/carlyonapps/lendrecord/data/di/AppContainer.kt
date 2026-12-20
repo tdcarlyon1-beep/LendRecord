@@ -4,12 +4,14 @@ import android.content.Context
 import com.carlyonapps.lendrecord.core.database.LendRecordDatabase
 import com.carlyonapps.lendrecord.core.database.entity.DEFAULT_CATEGORIES
 import com.carlyonapps.lendrecord.core.database.entity.EntitlementProduct
+import com.carlyonapps.lendrecord.data.datastore.DataStoreAppLockPreferencesRepository
 import com.carlyonapps.lendrecord.data.datastore.DataStoreReminderPreferencesRepository
 import com.carlyonapps.lendrecord.data.datastore.DataStoreThemePreferencesRepository
 import com.carlyonapps.lendrecord.data.reminders.WorkManagerReminderScheduler
 import com.carlyonapps.lendrecord.data.repository.LoanRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PersonRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PhotoRepositoryImpl
+import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.PersonRepository
 import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
@@ -36,6 +38,8 @@ class AppContainer(context: Context, externalScope: CoroutineScope) {
     val reminderPreferencesRepository: ReminderPreferencesRepository = DataStoreReminderPreferencesRepository(appContext)
 
     val themePreferencesRepository: ThemePreferencesRepository = DataStoreThemePreferencesRepository(appContext)
+
+    val appLockPreferencesRepository: AppLockPreferencesRepository = DataStoreAppLockPreferencesRepository(appContext)
 
     private val reminderScheduler = WorkManagerReminderScheduler(
         appContext = appContext,

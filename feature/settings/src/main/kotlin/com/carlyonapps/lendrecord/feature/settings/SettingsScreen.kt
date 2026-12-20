@@ -8,9 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
+import com.carlyonapps.lendrecord.core.security.BiometricAuthenticator
 import com.carlyonapps.lendrecord.domain.model.DarkModePreference
 import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 
@@ -20,6 +24,12 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val leadDays by viewModel.reminderLeadDays.collectAsState()
     val themeVariant by viewModel.themeVariant.collectAsState()
     val darkMode by viewModel.darkModePreference.collectAsState()
+    val appLockEnabled by viewModel.appLockEnabled.collectAsState()
+
+    // SettingsScreen is only ever hosted inside MainActivity, which is a
+    // FragmentActivity (required for BiometricPrompt — see Part 19.4).
+    val activity = LocalContext.current as? FragmentActivity
+    val biometricAvailable = remember(activity) { activity?.let { BiometricAuthenticator.canAuthenticate(it) } ?: false }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LendRecordSpacing.md),
@@ -77,7 +87,21 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             }
         }
 
-        SettingsSection("Security") { Text("App lock, biometrics — Phase 5 (core/security)") }
+        SettingsSection("Security") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Require fingerprint/face unlock to open the app")
+                Switch(checked = appLockEnabled, onCheckedChange = viewModel::setAppLockEnabled)
+            }
+            if (!biometricAvailable) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Your device has no fingerprint or face unlock set up. Add one in your " +
+                        "device's security settings for App Lock to work.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
         SettingsSection("Data") { Text("Backup, restore, export, import — Phase 5 (encrypted manual backup)") }
         SettingsSection("Purchases") { Text("Remove Ads · LendRecord Plus · Restore purchases — Phase 6 (core/billing)") }
         SettingsSection("About") { Text("LendRecord 0.1.0 · Know what you've lent. Know what you've borrowed. Never lose track.") }
