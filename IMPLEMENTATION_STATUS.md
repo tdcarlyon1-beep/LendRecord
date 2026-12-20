@@ -30,11 +30,22 @@ should be described as finished until it demonstrably is.
 - [x] Settings screen shell with all six sections from Part 22 (most link to
       Phase 4+ functionality, clearly labelled as such, not as dead buttons)
 
+## Built and working (Phase 4, in progress)
+
+- [x] **Photos**: camera capture (via FileProvider) and gallery picker on both
+      Add Record and Record Detail screens. Images are copied into
+      app-private storage (`files/photos/`) immediately — never kept by
+      reference to the source URI — via `PhotoRepository`/`PhotoRepositoryImpl`.
+      Thumbnails render dependency-free (no image-loading library added).
+      Per-photo delete is wired on Record Detail. Condition-at-handover/
+      condition-on-return photo capture (tagging a photo with
+      HANDOVER_CONDITION/RETURN_CONDITION rather than ITEM) is not wired yet —
+      everything captured today is tagged ITEM.
+
 ## Deliberately stubbed / not yet built
 
 These are not hidden — each has a clear comment in the code pointing here.
 
-- [ ] **Photos** (camera capture, Photo Picker, before/after condition photos)
 - [ ] **Reminders & notifications** (WorkManager/AlarmManager scheduling, the
       `ReminderEntity`/`ReminderDao` exist but nothing schedules against them yet)
 - [ ] **PDF receipts** (Part 13)

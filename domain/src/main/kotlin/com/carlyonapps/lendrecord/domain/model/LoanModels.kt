@@ -32,6 +32,13 @@ data class Item(
 
 data class Accessory(val id: String, val name: String, val isReturned: Boolean)
 
+/** Mirrors core.database.entity.PhotoPurpose — kept as a separate domain-level
+ *  enum (not a dependency on the database module) per this project's existing
+ *  LoanDirection/ItemCondition pattern; mapped in data/repository/Mappers.kt. */
+enum class PhotoPurpose { ITEM, HANDOVER_CONDITION, RETURN_CONDITION, PERSON }
+
+data class Photo(val id: String, val filePath: String, val purpose: PhotoPurpose, val createdAt: Long)
+
 data class LoanRecord(
     val id: String,
     val item: Item,

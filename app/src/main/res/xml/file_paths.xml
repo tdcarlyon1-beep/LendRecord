@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backs the FileProvider declared in AndroidManifest.xml. Only cache-dir is
+     exposed — that's where AddRecordScreen/RecordDetailScreen write the
+     temporary "capture_<timestamp>.jpg" file the camera app writes into
+     before PhotoRepositoryImpl copies the bytes into permanent app-private
+     storage (files/photos/) and this temp file is discarded. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="camera_captures" path="." />
+</paths>

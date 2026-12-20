@@ -1,19 +1,33 @@
 package com.carlyonapps.lendrecord.feature.records
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
 import com.carlyonapps.lendrecord.domain.model.LoanDirection
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 
-/** Part 7 — every record's detail screen. PDF/QR/photo actions are Phase 4
- * follow-ups (see IMPLEMENTATION_STATUS.md); Edit / Mark Returned / Archive
- * are wired now since they're the core loop. */
+/** Part 7 — every record's detail screen. PDF/QR actions are Phase 4
+ * follow-ups (see IMPLEMENTATION_STATUS.md); Edit / Mark Returned / Archive /
+ * Photos are wired now. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordDetailScreen(
@@ -22,7 +36,17 @@ fun RecordDetailScreen(
     onMarkReturned: () -> Unit,
 ) {
     val record by viewModel.record.collectAsState()
+    val photos by viewModel.photos.collectAsState()
     var showArchiveConfirm by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { viewModel.addPhoto(it.toString()) }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success) pendingCameraUri?.let { viewModel.addPhoto(it.toString()) }
+    }
 
     Scaffold(
         topBar = {
@@ -56,6 +80,31 @@ fun RecordDetailScreen(
             if (r.accessories.isNotEmpty()) {
                 Text("Accessories", style = MaterialTheme.typography.titleSmall)
                 r.accessories.forEach { Text("• ${it.name}" + if (it.isReturned) " (returned)" else "") }
+            }
+
+            Text("Photos", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+                OutlinedButton(onClick = {
+                    val photoFile = File(context.cacheDir, "capture_${System.currentTimeMillis()}.jpg")
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
+                    pendingCameraUri = uri
+                    cameraLauncher.launch(uri)
+                }) { Icon(Icons.Default.AddAPhoto, null); Spacer(Modifier.width(6.dp)); Text("Camera") }
+                OutlinedButton(onClick = { galleryLauncher.launch("image/*") }) {
+                    Icon(Icons.Default.PhotoLibrary, null); Spacer(Modifier.width(6.dp)); Text("Gallery")
+                }
+            }
+            if (photos.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+                    items(photos, key = { it.id }) { photo ->
+                        Box {
+                            PhotoThumbnail(photo.filePath, size = 84.dp)
+                            IconButton(onClick = { viewModel.deletePhoto(photo.id) }, modifier = Modifier.align(Alignment.TopEnd).size(24.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = "Delete photo", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(LendRecordSpacing.md))

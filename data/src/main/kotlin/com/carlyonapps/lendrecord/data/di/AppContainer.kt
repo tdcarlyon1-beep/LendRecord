@@ -6,8 +6,10 @@ import com.carlyonapps.lendrecord.core.database.entity.DEFAULT_CATEGORIES
 import com.carlyonapps.lendrecord.core.database.entity.EntitlementProduct
 import com.carlyonapps.lendrecord.data.repository.LoanRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PersonRepositoryImpl
+import com.carlyonapps.lendrecord.data.repository.PhotoRepositoryImpl
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.PersonRepository
+import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -20,7 +22,11 @@ import kotlinx.coroutines.launch
 class AppContainer(context: Context, externalScope: CoroutineScope) {
     private val database = LendRecordDatabase.getInstance(context)
 
+    private val appContext = context.applicationContext
+
     val personRepository: PersonRepository = PersonRepositoryImpl(database.personDao())
+
+    val photoRepository: PhotoRepository = PhotoRepositoryImpl(appContext, database.photoDao())
 
     val loanRepository: LoanRepository = LoanRepositoryImpl(
         loanRecordDao = database.loanRecordDao(),

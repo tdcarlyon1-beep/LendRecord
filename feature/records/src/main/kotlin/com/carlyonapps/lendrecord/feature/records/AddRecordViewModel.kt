@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.carlyonapps.lendrecord.domain.model.ItemCondition
 import com.carlyonapps.lendrecord.domain.model.LoanDirection
 import com.carlyonapps.lendrecord.domain.model.Person
+import com.carlyonapps.lendrecord.domain.model.PhotoPurpose
 import com.carlyonapps.lendrecord.domain.repository.FreeLimitReachedException
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.NewLoanRequest
 import com.carlyonapps.lendrecord.domain.repository.PersonRepository
+import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -28,6 +30,9 @@ data class AddRecordFormState(
     val conditionAtHandover: ItemCondition = ItemCondition.GOOD,
     val handoverNotes: String = "",
     val accessories: List<String> = emptyList(),
+    /** Content URIs (as strings) for photos picked/taken before the record is
+     *  saved — copied into app-private storage once we have a record id. */
+    val pendingPhotoUris: List<String> = emptyList(),
     val isSaving: Boolean = false,
     val savedRecordId: String? = null,
     val errorMessage: String? = null,
@@ -35,6 +40,7 @@ data class AddRecordFormState(
 
 class AddRecordViewModel(
     private val loanRepository: LoanRepository,
+    private val photoRepository: PhotoRepository,
     personRepository: PersonRepository,
 ) : ViewModel() {
 
@@ -45,6 +51,14 @@ class AddRecordViewModel(
     val form: StateFlow<AddRecordFormState> = _form
 
     fun update(block: (AddRecordFormState) -> AddRecordFormState) { _form.value = block(_form.value) }
+
+    fun addPendingPhoto(uri: String) {
+        _form.value = _form.value.copy(pendingPhotoUris = _form.value.pendingPhotoUris + uri)
+    }
+
+    fun removePendingPhoto(uri: String) {
+        _form.value = _form.value.copy(pendingPhotoUris = _form.value.pendingPhotoUris - uri)
+    }
 
     fun submit() {
         val f = _form.value
@@ -73,6 +87,10 @@ class AddRecordViewModel(
             )
             try {
                 val id = loanRepository.createLoan(request)
+                f.pendingPhotoUris.forEach { uri ->
+                    try { photoRepository.addPhoto(id, PhotoPurpose.ITEM, uri) }
+                    catch (e: Exception) { /* one bad photo shouldn't lose the saved record — Part 17 */ }
+                }
                 _form.value = _form.value.copy(isSaving = false, savedRecordId = id)
             } catch (e: FreeLimitReachedException) {
                 _form.value = _form.value.copy(isSaving = false, errorMessage = "You've reached the Free plan's limit of ${e.limit} active records. Upgrade to LendRecord Plus for unlimited records.")
@@ -82,9 +100,13 @@ class AddRecordViewModel(
         }
     }
 
-    class Factory(private val loanRepository: LoanRepository, private val personRepository: PersonRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val loanRepository: LoanRepository,
+        private val photoRepository: PhotoRepository,
+        private val personRepository: PersonRepository,
+    ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            @Suppress("UNCHECKED_CAST") return AddRecordViewModel(loanRepository, personRepository) as T
+            @Suppress("UNCHECKED_CAST") return AddRecordViewModel(loanRepository, photoRepository, personRepository) as T
         }
     }
 }

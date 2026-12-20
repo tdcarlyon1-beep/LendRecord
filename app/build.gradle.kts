@@ -9,7 +9,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.carlyonapps.lendrecord" // PROVISIONAL — approve before release, see IMPLEMENTATION_STATUS.md
+        applicationId = "com.carlyonapps.lendrecord" // confirmed 20 Dec 2026 — see IMPLEMENTATION_STATUS.md
         minSdk = 26
         targetSdk = 36
         versionCode = 1

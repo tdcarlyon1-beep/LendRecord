@@ -1,18 +1,36 @@
 package com.carlyonapps.lendrecord.feature.records
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
 import com.carlyonapps.lendrecord.domain.model.ItemCondition
 import com.carlyonapps.lendrecord.domain.model.LoanDirection
+import java.io.File
 
 /**
  * Part 6: the central "lend or borrow something" workflow. Implemented as one
@@ -104,6 +122,12 @@ fun AddRecordScreen(
 
             AccessoriesEditor(form.accessories) { list -> viewModel.update { it.copy(accessories = list) } }
 
+            PhotosEditor(
+                pendingUris = form.pendingPhotoUris,
+                onAdd = { uri -> viewModel.addPendingPhoto(uri) },
+                onRemove = { uri -> viewModel.removePendingPhoto(uri) },
+            )
+
             form.errorMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
@@ -135,6 +159,88 @@ private fun ConditionDropdown(selected: ItemCondition, onSelected: (ItemConditio
             ItemCondition.values().forEach { c ->
                 DropdownMenuItem(text = { Text(c.name.lowercase().replaceFirstChar { it.uppercase() }) }, onClick = { onSelected(c); expanded = false })
             }
+        }
+    }
+}
+
+/**
+ * Part 15 — attach photos from the camera or gallery. Picked/captured content
+ * is held here only as a URI string until the record is saved, at which point
+ * AddRecordViewModel copies each into app-private storage (see PhotoRepository).
+ */
+@Composable
+internal fun PhotosEditor(pendingUris: List<String>, onAdd: (String) -> Unit, onRemove: (String) -> Unit) {
+    val context = LocalContext.current
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { onAdd(it.toString()) }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success) pendingCameraUri?.let { onAdd(it.toString()) }
+    }
+
+    Column {
+        SectionTitle("Photos (optional)")
+        Row(horizontalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+            OutlinedButton(onClick = {
+                val photoFile = File(context.cacheDir, "capture_${System.currentTimeMillis()}.jpg")
+                val authority = "${context.packageName}.fileprovider"
+                val uri = FileProvider.getUriForFile(context, authority, photoFile)
+                pendingCameraUri = uri
+                cameraLauncher.launch(uri)
+            }) {
+                Icon(Icons.Default.AddAPhoto, null); Spacer(Modifier.width(6.dp)); Text("Camera")
+            }
+            OutlinedButton(onClick = { galleryLauncher.launch("image/*") }) {
+                Icon(Icons.Default.PhotoLibrary, null); Spacer(Modifier.width(6.dp)); Text("Gallery")
+            }
+        }
+        if (pendingUris.isNotEmpty()) {
+            Spacer(Modifier.height(LendRecordSpacing.sm))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+                items(pendingUris) { uri ->
+                    Box {
+                        PhotoThumbnail(uri, size = 72.dp)
+                        IconButton(
+                            onClick = { onRemove(uri) },
+                            modifier = Modifier.align(Alignment.TopEnd).size(24.dp),
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Remove photo", tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Decodes a local content:// URI (a pending pick/capture, before the record is
+ *  saved) or a plain absolute file path (an already-saved Photo.filePath, once
+ *  PhotoRepositoryImpl has copied it into app-private storage) off the main
+ *  thread for a small preview — deliberately dependency-free (no Coil) since
+ *  this is the only place that needs it. */
+@Composable
+internal fun PhotoThumbnail(uriOrPath: String, size: androidx.compose.ui.unit.Dp) {
+    val context = LocalContext.current
+    val bitmapState = produceState<android.graphics.Bitmap?>(initialValue = null, uriOrPath) {
+        value = try {
+            if (uriOrPath.startsWith("/")) {
+                File(uriOrPath).inputStream().use { BitmapFactory.decodeStream(it) }
+            } else {
+                context.contentResolver.openInputStream(Uri.parse(uriOrPath))?.use { BitmapFactory.decodeStream(it) }
+            }
+        } catch (e: Exception) { null }
+    }
+    Box(
+        modifier = Modifier.size(size).clip(RoundedCornerShape(8.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        val bmp = bitmapState.value
+        if (bmp != null) {
+            Image(bmp.asImageBitmap(), contentDescription = null, modifier = Modifier.size(size))
+        } else {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         }
     }
 }

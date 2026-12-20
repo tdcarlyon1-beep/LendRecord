@@ -5,15 +5,29 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.carlyonapps.lendrecord.domain.model.ItemCondition
 import com.carlyonapps.lendrecord.domain.model.LoanRecord
+import com.carlyonapps.lendrecord.domain.model.Photo
+import com.carlyonapps.lendrecord.domain.model.PhotoPurpose
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
+import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
 import com.carlyonapps.lendrecord.domain.repository.ReturnRequest
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-class RecordDetailViewModel(private val loanRecordId: String, private val loanRepository: LoanRepository) : ViewModel() {
+class RecordDetailViewModel(
+    private val loanRecordId: String,
+    private val loanRepository: LoanRepository,
+    private val photoRepository: PhotoRepository,
+) : ViewModel() {
 
     val record: StateFlow<LoanRecord?> = loanRepository.observeById(loanRecordId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val photos: StateFlow<List<Photo>> = photoRepository.observeForLoan(loanRecordId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun addPhoto(uri: String) { viewModelScope.launch { photoRepository.addPhoto(loanRecordId, PhotoPurpose.ITEM, uri) } }
+
+    fun deletePhoto(photoId: String) { viewModelScope.launch { photoRepository.deletePhoto(photoId) } }
 
     fun archive() { viewModelScope.launch { loanRepository.archive(loanRecordId) } }
 
@@ -26,9 +40,13 @@ class RecordDetailViewModel(private val loanRecordId: String, private val loanRe
         }
     }
 
-    class Factory(private val loanRecordId: String, private val loanRepository: LoanRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val loanRecordId: String,
+        private val loanRepository: LoanRepository,
+        private val photoRepository: PhotoRepository,
+    ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            @Suppress("UNCHECKED_CAST") return RecordDetailViewModel(loanRecordId, loanRepository) as T
+            @Suppress("UNCHECKED_CAST") return RecordDetailViewModel(loanRecordId, loanRepository, photoRepository) as T
         }
     }
 }

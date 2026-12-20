@@ -6,14 +6,20 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PhotoDao {
-    @Query("SELECT * FROM photos WHERE loanRecordId = :loanRecordId")
+    @Query("SELECT * FROM photos WHERE loanRecordId = :loanRecordId ORDER BY createdAt ASC")
     fun observeForLoan(loanRecordId: String): Flow<List<PhotoEntity>>
+
+    @Query("SELECT * FROM photos WHERE id = :id")
+    suspend fun getById(id: String): PhotoEntity?
 
     @Insert
     suspend fun insert(photo: PhotoEntity)
 
     @Query("DELETE FROM photos WHERE loanRecordId = :loanRecordId")
     suspend fun deleteForLoan(loanRecordId: String): Int
+
+    @Query("DELETE FROM photos WHERE id = :id")
+    suspend fun deleteById(id: String): Int
 
     @Query("SELECT filePath FROM photos WHERE loanRecordId = :loanRecordId")
     suspend fun filePathsForLoan(loanRecordId: String): List<String>

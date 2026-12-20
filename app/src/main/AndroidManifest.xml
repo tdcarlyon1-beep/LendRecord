@@ -31,5 +31,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Part 15: a camera capture needs a writable content:// Uri to hand the
+             camera app — this exposes only app/cache/ (temp capture files), never
+             the private photo library the files are copied into afterwards. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
     </application>
 </manifest>
