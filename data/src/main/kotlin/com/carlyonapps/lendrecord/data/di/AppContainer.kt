@@ -4,12 +4,15 @@ import android.content.Context
 import com.carlyonapps.lendrecord.core.database.LendRecordDatabase
 import com.carlyonapps.lendrecord.core.database.entity.DEFAULT_CATEGORIES
 import com.carlyonapps.lendrecord.core.database.entity.EntitlementProduct
+import com.carlyonapps.lendrecord.data.datastore.DataStoreReminderPreferencesRepository
+import com.carlyonapps.lendrecord.data.reminders.WorkManagerReminderScheduler
 import com.carlyonapps.lendrecord.data.repository.LoanRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PersonRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PhotoRepositoryImpl
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.PersonRepository
 import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
+import com.carlyonapps.lendrecord.domain.repository.ReminderPreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,6 +31,14 @@ class AppContainer(context: Context, externalScope: CoroutineScope) {
 
     val photoRepository: PhotoRepository = PhotoRepositoryImpl(appContext, database.photoDao())
 
+    val reminderPreferencesRepository: ReminderPreferencesRepository = DataStoreReminderPreferencesRepository(appContext)
+
+    private val reminderScheduler = WorkManagerReminderScheduler(
+        appContext = appContext,
+        reminderDao = database.reminderDao(),
+        reminderPreferences = reminderPreferencesRepository,
+    )
+
     val loanRepository: LoanRepository = LoanRepositoryImpl(
         loanRecordDao = database.loanRecordDao(),
         itemDao = database.itemDao(),
@@ -35,6 +46,7 @@ class AppContainer(context: Context, externalScope: CoroutineScope) {
         categoryDao = database.categoryDao(),
         accessoryDao = database.accessoryDao(),
         activityLogDao = database.activityLogDao(),
+        reminderScheduler = reminderScheduler,
         isPlusOwned = { database.purchaseEntitlementDao().isOwned(EntitlementProduct.PLUS) ?: false },
     )
 

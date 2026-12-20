@@ -41,13 +41,23 @@ should be described as finished until it demonstrably is.
       condition-on-return photo capture (tagging a photo with
       HANDOVER_CONDITION/RETURN_CONDITION rather than ITEM) is not wired yet —
       everything captured today is tagged ITEM.
+- [x] **Reminders & notifications** (Part 12): a loan with an expected return
+      date automatically schedules a local notification via WorkManager
+      (`ReminderScheduler`/`WorkManagerReminderScheduler`), fired by
+      `ReminderWorker`. Lead time (1/2/3 days before) and an on/off switch are
+      real, working controls in Settings > Reminders, backed by DataStore
+      (`ReminderPreferencesRepository`). Returning or archiving a record
+      cancels its reminder. Tapping the notification reopens the app straight
+      to that record. Uses WorkManager's normal (inexact) scheduling rather
+      than exact alarms — a few minutes' slack doesn't matter for a
+      due-in-N-days nudge, and it avoids the exact-alarm permission Play
+      Console scrutinises. POST_NOTIFICATIONS is requested once, on first
+      launch, on API 33+.
 
 ## Deliberately stubbed / not yet built
 
 These are not hidden — each has a clear comment in the code pointing here.
 
-- [ ] **Reminders & notifications** (WorkManager/AlarmManager scheduling, the
-      `ReminderEntity`/`ReminderDao` exist but nothing schedules against them yet)
 - [ ] **PDF receipts** (Part 13)
 - [ ] **QR codes** (Part 14)
 - [ ] **Statistics/insights screen** (Part 17)

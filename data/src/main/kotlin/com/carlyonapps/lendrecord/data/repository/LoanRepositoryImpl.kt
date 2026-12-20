@@ -18,6 +18,7 @@ class LoanRepositoryImpl(
     private val categoryDao: CategoryDao,
     private val accessoryDao: AccessoryDao,
     private val activityLogDao: ActivityLogDao,
+    private val reminderScheduler: ReminderScheduler,
     private val isPlusOwned: suspend () -> Boolean,
 ) : LoanRepository {
 
@@ -105,6 +106,7 @@ class LoanRepositoryImpl(
             accessoryDao.upsertAll(request.accessoryNames.map { AccessoryEntity(UUID.randomUUID().toString(), recordId, it) })
         }
         activityLogDao.insert(ActivityLogEntryEntity(UUID.randomUUID().toString(), recordId, personId, ActivityType.RECORD_CREATED, null, request.itemName, now))
+        reminderScheduler.scheduleForLoan(recordId, request.itemName, request.direction, request.expectedReturnDate)
         return recordId
     }
 
@@ -127,6 +129,7 @@ class LoanRepositoryImpl(
         activityLogDao.insert(
             ActivityLogEntryEntity(UUID.randomUUID().toString(), request.loanRecordId, existing.person.id, ActivityType.ITEM_RETURNED, null, null, System.currentTimeMillis())
         )
+        reminderScheduler.cancelForLoan(request.loanRecordId)
     }
 
     override suspend fun archive(loanRecordId: String) {
@@ -135,5 +138,6 @@ class LoanRepositoryImpl(
         activityLogDao.insert(
             ActivityLogEntryEntity(UUID.randomUUID().toString(), loanRecordId, existing.person.id, ActivityType.RECORD_ARCHIVED, null, null, System.currentTimeMillis())
         )
+        reminderScheduler.cancelForLoan(loanRecordId)
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -27,7 +28,15 @@ import com.carlyonapps.lendrecord.feature.settings.SettingsScreen
 import com.carlyonapps.lendrecord.feature.settings.SettingsViewModel
 
 @Composable
-fun LendRecordNavHost(navController: NavHostController, container: AppContainer) {
+fun LendRecordNavHost(navController: NavHostController, container: AppContainer, deepLinkRecordId: String? = null) {
+    // A tapped reminder notification relaunches the app with this extra —
+    // jump straight to that record once the graph exists.
+    LaunchedEffect(deepLinkRecordId) {
+        if (deepLinkRecordId != null) {
+            navController.navigate(LendRecordDestination.RecordDetail.routeFor(deepLinkRecordId))
+        }
+    }
+
     Scaffold(
         bottomBar = { LendRecordBottomBar(navController) }
     ) { padding ->
@@ -64,7 +73,7 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer)
             }
 
             composable(LendRecordDestination.Settings.route) {
-                val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory())
+                val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory(container.reminderPreferencesRepository))
                 SettingsScreen(vm)
             }
 
