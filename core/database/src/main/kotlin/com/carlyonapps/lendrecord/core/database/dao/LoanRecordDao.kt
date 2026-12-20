@@ -74,6 +74,17 @@ interface LoanRecordDao {
     )
     suspend fun topPeopleByLoanCount(limit: Int): List<PersonLoanCountRow>
 
+    // --- CSV export -------------------------------------------------------
+
+    @Transaction
+    @Query("SELECT * FROM loan_records ORDER BY createdAt DESC")
+    suspend fun getAllWithDetailsForExport(): List<LoanRecordWithDetails>
+
+    /** One row per loan that has accessories, names joined so the export
+     *  doesn't need an N+1 query per record. */
+    @Query("SELECT loanRecordId, GROUP_CONCAT(name, '; ') AS names FROM accessories GROUP BY loanRecordId")
+    suspend fun accessoryNamesByLoanForExport(): List<AccessoryNamesRow>
+
     // --- Part 19.6: encrypted manual backup/restore ---------------------------
 
     @Query("SELECT * FROM loan_records")
@@ -88,3 +99,5 @@ interface LoanRecordDao {
 }
 
 data class PersonLoanCountRow(val personName: String, val loanCount: Int)
+
+data class AccessoryNamesRow(val loanRecordId: String, val names: String)

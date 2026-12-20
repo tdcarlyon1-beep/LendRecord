@@ -6,6 +6,9 @@ import com.carlyonapps.lendrecord.core.database.entity.LoanDirection as DbDirect
 import com.carlyonapps.lendrecord.domain.model.*
 import com.carlyonapps.lendrecord.domain.repository.*
 import kotlinx.coroutines.flow.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -164,4 +167,46 @@ class LoanRepositoryImpl(
             topPeople = loanRecordDao.topPeopleByLoanCount(5).map { PersonLoanCount(it.personName, it.loanCount) },
         )
     }
+
+    override suspend fun exportLoanRecordsCsv(): String {
+        val rows = loanRecordDao.getAllWithDetailsForExport()
+        val accessoryNamesByLoan = loanRecordDao.accessoryNamesByLoanForExport().associate { it.loanRecordId to it.names }
+        val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.UK)
+
+        val header = listOf(
+            "Direction", "Item", "Category", "Person", "Status", "Start Date", "Expected Return Date",
+            "Returned Date", "Condition At Handover", "Condition On Return", "Accessories", "Estimated Value", "Notes",
+        )
+        val builder = StringBuilder(header.joinToString(",") { csvField(it) }).append("\r\n")
+
+        for (row in rows) {
+            val record = row.record
+            val fields = listOf(
+                record.direction.name,
+                row.item.name,
+                categoryNameFor(row.item.categoryId).orEmpty(),
+                row.person.name,
+                record.state.name,
+                dateFormat.format(Date(record.startDate)),
+                record.expectedReturnDate?.let { dateFormat.format(Date(it)) }.orEmpty(),
+                record.returnedDate?.let { dateFormat.format(Date(it)) }.orEmpty(),
+                record.conditionAtHandover.name,
+                record.conditionOnReturn?.name.orEmpty(),
+                accessoryNamesByLoan[record.id].orEmpty(),
+                row.item.estimatedValue?.toString().orEmpty(),
+                listOfNotNull(record.handoverNotes, record.returnNotes).joinToString(" / "),
+            )
+            builder.append(fields.joinToString(",") { csvField(it) }).append("\r\n")
+        }
+        return builder.toString()
+    }
+
+    /** CSV (RFC 4180): wrap in quotes and double up internal quotes whenever
+     *  the field itself contains a comma, quote or newline. */
+    private fun csvField(value: String): String =
+        if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
+            "\"${value.replace("\"", "\"\"")}\""
+        } else {
+            value
+        }
 }

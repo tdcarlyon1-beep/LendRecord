@@ -156,7 +156,22 @@ should be described as finished until it demonstrably is.
       commits. AES-GCM's authentication tag means a wrong password and a
       corrupted/tampered file both surface as one clear "couldn't restore"
       message rather than silently producing garbage data.
-- [ ] **CSV import/export**
+- [x] **CSV export** (half of "CSV import/export"): Settings > Data has an
+      "Export to CSV" action producing a plain-text spreadsheet of every loan
+      record (direction, item, category, person, status, dates, conditions,
+      accessories, estimated value, notes), RFC 4180-escaped, UK date format
+      (dd/mm/yyyy) to match the app's audience. This is for the user's own
+      reference/analysis in a spreadsheet — unlike the encrypted backup
+      above, it's plain text and isn't meant to be re-imported 1:1.
+      **CSV import is deliberately not built yet** — unlike export, it's a
+      genuine design decision rather than an execution detail: items and
+      people in this app only exist as part of a loan record (there's no
+      standalone item/person inventory to import into), so "import a CSV"
+      could mean several different, incompatible things (new loan records
+      with person/item matching-or-creation rules, or bulk-adding people/
+      items with no loan attached). Flagged for Tony to specify rather than
+      guessed, since a wrong guess here means rebuilding real user-facing
+      data-entry behaviour, not just a wiring choice.
 - [ ] **Google Play Billing** (Remove Ads £2.99, LendRecord Plus £7.99) — the
       `PurchaseEntitlementEntity`/DAO exist as a seam, nothing purchases yet
 - [ ] **AdMob + UMP consent**

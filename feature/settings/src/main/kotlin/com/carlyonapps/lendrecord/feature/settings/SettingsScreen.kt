@@ -154,11 +154,26 @@ private fun BackupRestoreSection(viewModel: SettingsViewModel) {
     val context = LocalContext.current
     val exportState by viewModel.exportState.collectAsState()
     val restoreState by viewModel.restoreState.collectAsState()
+    val csvExportState by viewModel.csvExportState.collectAsState()
 
     var showBackupPasswordDialog by rememberSaveable { mutableStateOf(false) }
     var showRestoreWarningDialog by rememberSaveable { mutableStateOf(false) }
     var showRestorePasswordDialog by rememberSaveable { mutableStateOf(false) }
     var pendingRestoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+
+    val saveCsvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val csv = (csvExportState as? CsvExportState.Ready)?.csv
+        if (uri != null && csv != null) {
+            context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
+        }
+        viewModel.resetCsvExportState()
+    }
+
+    LaunchedEffect(csvExportState) {
+        if (csvExportState is CsvExportState.Ready) {
+            saveCsvLauncher.launch("lendrecord-records-${System.currentTimeMillis()}.csv")
+        }
+    }
 
     val saveBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val data = (exportState as? BackupExportState.Ready)?.data
@@ -197,6 +212,20 @@ private fun BackupRestoreSection(viewModel: SettingsViewModel) {
             }
         }
         if (exportState is BackupExportState.InProgress || restoreState is BackupRestoreState.InProgress) {
+            Spacer(Modifier.height(LendRecordSpacing.sm))
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+
+        Spacer(Modifier.height(LendRecordSpacing.md))
+        HorizontalDivider()
+        Spacer(Modifier.height(LendRecordSpacing.md))
+
+        Text("Export every loan record as a spreadsheet (CSV) — for your own reference, not an encrypted backup.", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(LendRecordSpacing.sm))
+        OutlinedButton(onClick = viewModel::startCsvExport, enabled = csvExportState !is CsvExportState.InProgress) {
+            Text("Export to CSV")
+        }
+        if (csvExportState is CsvExportState.InProgress) {
             Spacer(Modifier.height(LendRecordSpacing.sm))
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
@@ -255,6 +284,15 @@ private fun BackupRestoreSection(viewModel: SettingsViewModel) {
             title = { Text("Backup failed") },
             text = { Text((exportState as BackupExportState.Failed).message) },
             confirmButton = { TextButton(onClick = viewModel::resetExportState) { Text("OK") } },
+        )
+    }
+
+    if (csvExportState is CsvExportState.Failed) {
+        AlertDialog(
+            onDismissRequest = viewModel::resetCsvExportState,
+            title = { Text("Export failed") },
+            text = { Text((csvExportState as CsvExportState.Failed).message) },
+            confirmButton = { TextButton(onClick = viewModel::resetCsvExportState) { Text("OK") } },
         )
     }
 

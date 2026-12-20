@@ -7,6 +7,7 @@ import com.carlyonapps.lendrecord.domain.model.DarkModePreference
 import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.BackupRepository
+import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.ReminderPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.RestoreResult
 import com.carlyonapps.lendrecord.domain.repository.ThemePreferencesRepository
@@ -34,6 +35,15 @@ sealed class BackupRestoreState {
     data class Failed(val message: String) : BackupRestoreState()
 }
 
+/** CSV export states — a plain-text spreadsheet export, separate from the
+ *  encrypted backup above. */
+sealed class CsvExportState {
+    data object Idle : CsvExportState()
+    data object InProgress : CsvExportState()
+    data class Ready(val csv: String) : CsvExportState()
+    data class Failed(val message: String) : CsvExportState()
+}
+
 /** Purchase prefs will back onto core/billing in later Phase 5-6 work.
  * Reminders (Part 12), Appearance/themes (Part 23), App Lock (Part 19.4) and
  * encrypted manual backup/restore (Part 19.6) are wired up now. */
@@ -42,6 +52,7 @@ class SettingsViewModel(
     private val themePreferences: ThemePreferencesRepository,
     private val appLockPreferences: AppLockPreferencesRepository,
     private val backupRepository: BackupRepository,
+    private val loanRepository: LoanRepository,
 ) : ViewModel() {
 
     val remindersEnabled: StateFlow<Boolean> =
@@ -64,6 +75,9 @@ class SettingsViewModel(
 
     private val _restoreState = MutableStateFlow<BackupRestoreState>(BackupRestoreState.Idle)
     val restoreState: StateFlow<BackupRestoreState> = _restoreState.asStateFlow()
+
+    private val _csvExportState = MutableStateFlow<CsvExportState>(CsvExportState.Idle)
+    val csvExportState: StateFlow<CsvExportState> = _csvExportState.asStateFlow()
 
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch { reminderPreferences.setEnabled(enabled) }
@@ -119,15 +133,31 @@ class SettingsViewModel(
         _restoreState.value = BackupRestoreState.Idle
     }
 
+    fun startCsvExport() {
+        _csvExportState.value = CsvExportState.InProgress
+        viewModelScope.launch {
+            _csvExportState.value = try {
+                CsvExportState.Ready(loanRepository.exportLoanRecordsCsv())
+            } catch (e: Exception) {
+                CsvExportState.Failed(e.message ?: "Couldn't export your records.")
+            }
+        }
+    }
+
+    fun resetCsvExportState() {
+        _csvExportState.value = CsvExportState.Idle
+    }
+
     class Factory(
         private val reminderPreferences: ReminderPreferencesRepository,
         private val themePreferences: ThemePreferencesRepository,
         private val appLockPreferences: AppLockPreferencesRepository,
         private val backupRepository: BackupRepository,
+        private val loanRepository: LoanRepository,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             @Suppress("UNCHECKED_CAST")
-            return SettingsViewModel(reminderPreferences, themePreferences, appLockPreferences, backupRepository) as T
+            return SettingsViewModel(reminderPreferences, themePreferences, appLockPreferences, backupRepository, loanRepository) as T
         }
     }
 }

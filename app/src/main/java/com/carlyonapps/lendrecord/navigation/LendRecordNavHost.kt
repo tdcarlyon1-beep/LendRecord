@@ -82,6 +82,7 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
                         container.themePreferencesRepository,
                         container.appLockPreferencesRepository,
                         container.backupRepository,
+                        container.loanRepository,
                     ),
                 )
                 SettingsScreen(vm)
