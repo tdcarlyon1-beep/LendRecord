@@ -29,4 +29,9 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    // Needed for Dispatchers.setMain: LentViewModel touches viewModelScope
+    // (which needs a Main dispatcher) as soon as it's constructed.
+    testImplementation(libs.kotlinx.coroutines.test)
 }

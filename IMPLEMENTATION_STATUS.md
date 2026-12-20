@@ -369,7 +369,16 @@ should be described as finished until it demonstrably is.
       shows everyone, a query filters by name case-insensitively, clearing
       the query restores the full list, `addPerson` rejects a blank name,
       and `addPerson` builds a new non-favourite Person with a blank id.
-    - Still not done: ViewModel tests for the other 5 ViewModels, Room DAO
+    - Added `LentViewModelTest` (8 cases) in `feature:lent`, targeting
+      `LentViewModel`'s filter/sort/search combinator — the kind of logic
+      that's easy to get subtly wrong (wrong field, wrong direction, nulls
+      not handled). Covers: default filter+sort (everything, ordered by due
+      date with nulls last), each of the three non-default filters
+      (DUE_SOON/OVERDUE/NO_RETURN_DATE), search matching either the item or
+      person name case-insensitively, and three of the five sort orders
+      (NEWEST, ITEM_NAME, PERSON — OLDEST/DUE_DATE are mirror images of
+      NEWEST/the default and not separately covered).
+    - Still not done: ViewModel tests for the other 4 ViewModels, Room DAO
       tests, Compose UI tests, navigation tests, billing/backup/migration
       tests — same reasons as above (most need a device/emulator this
       sandbox doesn't have). The fake-repository pattern established here
