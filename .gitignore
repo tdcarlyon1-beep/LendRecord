@@ -3,7 +3,11 @@
 /local.properties
 /.idea
 .DS_Store
-/build
+# No leading slash: match every module's build/ dir (app/build,
+# domain/build, feature/records/build, ...), not just a root-level one.
+# The old "/build" pattern missed all of these, which is how Android
+# Studio's generated build output ended up committed on 2026-12-20.
+build/
 /captures
 .externalNativeBuild
 .cxx

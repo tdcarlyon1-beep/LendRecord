@@ -6,7 +6,7 @@ import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** Hand-written fake: [addPhoto] is the only member AddRecordViewModel calls. */
+/** Hand-written fake shared by this module's ViewModel tests. */
 class FakePhotoRepository : PhotoRepository {
     /** Source URIs that should fail (simulating a bad/corrupt photo), matching
      *  AddRecordViewModel's documented "one bad photo shouldn't lose the saved
@@ -14,6 +14,7 @@ class FakePhotoRepository : PhotoRepository {
     var failUris: Set<String> = emptySet()
 
     val addedPhotos = mutableListOf<Pair<String, String>>() // loanRecordId to sourceUri
+    val deletedPhotoIds = mutableListOf<String>()
 
     override fun observeForLoan(loanRecordId: String): Flow<List<Photo>> = emptyFlow()
 
@@ -23,6 +24,9 @@ class FakePhotoRepository : PhotoRepository {
         return Photo(id = "photo-$sourceUri", filePath = "/fake/$sourceUri", purpose = purpose, createdAt = 0L)
     }
 
-    override suspend fun deletePhoto(photoId: String): Unit = TODO("not used by AddRecordViewModelTest")
-    override suspend fun deletePhotosForLoan(loanRecordId: String): Unit = TODO("not used by AddRecordViewModelTest")
+    override suspend fun deletePhoto(photoId: String) {
+        deletedPhotoIds += photoId
+    }
+
+    override suspend fun deletePhotosForLoan(loanRecordId: String): Unit = TODO("not used by these tests")
 }

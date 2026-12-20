@@ -340,13 +340,28 @@ should be described as finished until it demonstrably is.
       `feature:records`) because `AddRecordViewModel` touches
       `viewModelScope` — which needs a Main dispatcher — as soon as it's
       constructed.
-    - Still not done: ViewModel tests for the other 8 ViewModels, Room DAO
+    - Added `RecordDetailViewModelTest` (4 cases) too, reusing/extending the
+      same fakes (`FakeLoanRepository`/`FakePhotoRepository` gained real
+      `markReturned`/`archive`/`deletePhoto` implementations, plus a new
+      `FakeActivityRepository`). Covers `markReturned` building the correct
+      `ReturnRequest` and only calling its `onDone` callback after the
+      repository call completes, `archive` archiving the right id, and
+      `addPhoto`/`deletePhoto` delegating correctly.
+    - Still not done: ViewModel tests for the other 7 ViewModels, Room DAO
       tests, Compose UI tests, navigation tests, billing/backup/migration
       tests — same reasons as above (most need a device/emulator this
       sandbox doesn't have). The fake-repository pattern established here
       (one small hand-written fake per repository interface, only the
       methods actually called implemented, everything else `TODO()`) is
       ready to reuse for the rest.
+  - **Repo hygiene fix (2026-12-20):** `.gitignore`'s old `/build` pattern
+    (leading slash) only matched a build folder at the repo root, not each
+    module's own `build/` — so Android Studio's generated output slipped
+    into a commit. Fixed to `build/` (no leading slash, matches at any
+    depth). The already-committed build artifacts from that one commit are
+    still sitting in git history as dead weight; not urgent, but worth an
+    eventual `git rm -r --cached <module>/build` cleanup pass per module
+    next time there's a natural moment for it.
 - [x] **Accessibility pass (first round)**: audited every `IconButton` in the
       app for a real `contentDescription` (screen-reader label) — all of them
       already had one, so no change needed there. Found and fixed two
