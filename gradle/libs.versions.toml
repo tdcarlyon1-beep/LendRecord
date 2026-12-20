@@ -25,6 +25,8 @@ biometric = "1.1.0"
 # against Android Studio's current stable the same way as every other
 # version in this file (see the note at the top).
 billing = "7.1.1"
+junit = "4.13.2"
+turbine = "1.1.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -55,6 +57,9 @@ zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCo
 # only the long-stable BiometricPrompt/BiometricManager API surface.
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

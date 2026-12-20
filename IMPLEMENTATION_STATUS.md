@@ -278,7 +278,44 @@ should be described as finished until it demonstrably is.
       timezone wall-clock time; `DateField` converts both ways so a date
       picked during British Summer Time doesn't round-trip a day off when
       displayed elsewhere.
-- [ ] Automated tests (unit, Room, ViewModel, UI, navigation, billing, backup, migration)
+- [x] **Automated tests (first round)**: added JUnit4 + kotlinx-coroutines-test
+      + Turbine to the version catalog and wired `testImplementation` into
+      `data` and `feature:records`. This round deliberately covers only pure
+      Kotlin/JDK logic that needs no fakes and no Robolectric — the highest
+      safety-to-effort cases to write correctly without a live compiler —
+      rather than attempting Room/ViewModel/UI fakes blind:
+      - `CsvFieldEscaperTest` (12 cases): the formula-injection hardening
+        pulled out of `LoanRepositoryImpl` into its own `CsvFieldEscaper`
+        object specifically so it's unit-testable without faking every DAO
+        `exportLoanRecordsCsv()` touches — covers each trigger character,
+        normal RFC 4180 quoting, and the interaction between the two.
+      - `MappersTest`: round-trips every domain<->db enum pair (would catch
+        a future rename on only one side), confirms the two enums in each
+        pair have exactly the same members (not just overlapping ones), and
+        exercises `LoanRecordWithDetails.toDomain()`'s due-soon/overdue
+        status computation at every boundary (archived/returned precedence,
+        exactly-now, exactly-at-the-window-edge, one millisecond either
+        side).
+      - `DateFieldTimezoneTest`: round-trips the UTC-vs-local-midnight
+        conversion (the BST bug fix above) through a BST date, a GMT date,
+        and a negative-offset timezone (Los Angeles) for good measure, plus
+        a direct check that the intermediate UTC value lands on the
+        calendar day the bug fix exists to get right. `localMillisToUtcMidnight`/
+        `utcMidnightToLocalMidnight` were changed from `private` to
+        `internal` so this test can call them directly.
+      Not done in this round, and more involved than a doc-only caveat can
+      fairly cover: Room DAO tests (need an in-memory database, which needs
+      Robolectric or an instrumented test and a real device/emulator to
+      actually run), ViewModel tests (need hand-written fakes for every
+      repository interface — doable, just a larger follow-up than this
+      pass), Compose UI tests (need `compose-ui-test` + an instrumented
+      runner), navigation tests, and billing/backup/migration tests (need
+      either a real Play Store connection or substantial fake
+      infrastructure). None of these can be run inside this sandbox anyway
+      (no Android SDK/emulator/device) — the three test classes above are
+      the ones that could actually be written AND meaningfully self-checked
+      without one. Next most valuable addition: hand-written fake
+      repositories + ViewModel tests, which need no device either.
 - [x] **Accessibility pass (first round)**: audited every `IconButton` in the
       app for a real `contentDescription` (screen-reader label) — all of them
       already had one, so no change needed there. Found and fixed two

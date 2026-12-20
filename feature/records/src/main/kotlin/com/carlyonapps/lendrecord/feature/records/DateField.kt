@@ -88,8 +88,11 @@ internal fun DateField(
 }
 
 /** Local-timezone millis (any time of day) -> UTC millis at midnight of the
- *  same calendar day, for initialising [DatePickerState]. */
-private fun localMillisToUtcMidnight(localMillis: Long): Long {
+ *  same calendar day, for initialising [DatePickerState]. Internal (not
+ *  private) so DateFieldTimezoneTest can exercise it directly — this is the
+ *  BST-bug-fix logic flagged in IMPLEMENTATION_STATUS.md, worth a regression
+ *  test on its own rather than only indirectly via a Compose UI test. */
+internal fun localMillisToUtcMidnight(localMillis: Long): Long {
     val local = Calendar.getInstance().apply { timeInMillis = localMillis }
     val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
         clear()
@@ -100,8 +103,9 @@ private fun localMillisToUtcMidnight(localMillis: Long): Long {
 
 /** The reverse: UTC midnight from [DatePickerState.selectedDateMillis] ->
  *  local-timezone midnight of the same calendar day, for storing/displaying
- *  consistently with the rest of the app. */
-private fun utcMidnightToLocalMidnight(utcMillis: Long): Long {
+ *  consistently with the rest of the app. Internal for the same testing
+ *  reason as [localMillisToUtcMidnight]. */
+internal fun utcMidnightToLocalMidnight(utcMillis: Long): Long {
     val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
     val local = Calendar.getInstance().apply {
         clear()

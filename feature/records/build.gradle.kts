@@ -31,4 +31,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.zxing.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Part 25: unit tests for DateField's UTC/local-midnight conversion
+    // helpers (the BST timezone bug fix) — pure java.util.Calendar/TimeZone
+    // logic, no Compose/Android framework calls, so a plain local-JVM test.
+    testImplementation(libs.junit)
 }

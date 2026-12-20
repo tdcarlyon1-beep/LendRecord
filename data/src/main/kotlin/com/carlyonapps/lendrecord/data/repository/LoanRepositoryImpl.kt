@@ -3,6 +3,7 @@ package com.carlyonapps.lendrecord.data.repository
 import com.carlyonapps.lendrecord.core.database.dao.*
 import com.carlyonapps.lendrecord.core.database.entity.*
 import com.carlyonapps.lendrecord.core.database.entity.LoanDirection as DbDirection
+import com.carlyonapps.lendrecord.data.csv.CsvFieldEscaper
 import com.carlyonapps.lendrecord.domain.model.*
 import com.carlyonapps.lendrecord.domain.repository.*
 import kotlinx.coroutines.flow.*
@@ -186,7 +187,7 @@ class LoanRepositoryImpl(
             "Record ID", "Direction", "Item", "Category", "Person", "Status", "Start Date", "Expected Return Date",
             "Returned Date", "Condition At Handover", "Condition On Return", "Accessories", "Estimated Value", "Notes",
         )
-        val builder = StringBuilder(header.joinToString(",") { csvField(it) }).append("\r\n")
+        val builder = StringBuilder(header.joinToString(",") { CsvFieldEscaper.escape(it) }).append("\r\n")
 
         for (row in rows) {
             val record = row.record
@@ -206,29 +207,8 @@ class LoanRepositoryImpl(
                 row.item.estimatedValue?.toString().orEmpty(),
                 listOfNotNull(record.handoverNotes, record.returnNotes).joinToString(" / "),
             )
-            builder.append(fields.joinToString(",") { csvField(it) }).append("\r\n")
+            builder.append(fields.joinToString(",") { CsvFieldEscaper.escape(it) }).append("\r\n")
         }
         return builder.toString()
-    }
-
-    /** CSV (RFC 4180) escaping, plus formula-injection hardening: a field
-     *  whose first character is one of `= + - @` (or a tab) is read as a
-     *  formula by Excel/Sheets/LibreOffice when the CSV is opened, so a
-     *  leading apostrophe is added to force it to be read as plain text —
-     *  the same mitigation OWASP recommends for CSV export. None of this
-     *  app's own data is attacker-controlled, but a borrower's/item's name
-     *  is still free text the user typed, so it's treated the same as any
-     *  untrusted field would be. */
-    private fun csvField(value: String): String {
-        val neutralized = if (value.firstOrNull() in FORMULA_TRIGGER_CHARS) "'$value" else value
-        return if (neutralized.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
-            "\"${neutralized.replace("\"", "\"\"")}\""
-        } else {
-            neutralized
-        }
-    }
-
-    private companion object {
-        val FORMULA_TRIGGER_CHARS = setOf('=', '+', '-', '@', '\t')
     }
 }

@@ -25,4 +25,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.datastore.preferences)
+
+    // Part 25: unit tests. Everything tested here (CsvFieldEscaper, the
+    // Mappers.kt status-computation logic) is pure Kotlin/JDK with no
+    // Android-framework calls, so these run as plain local-JVM tests —
+    // no Robolectric needed for this first round.
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
