@@ -49,4 +49,30 @@ interface LoanRecordDao {
     /** Free-plan limit check (Part 20.1): counts active records regardless of direction. */
     @Query("SELECT COUNT(*) FROM loan_records WHERE state = 'ACTIVE'")
     suspend fun countActiveRecords(): Int
+
+    // --- Part 17: Statistics/insights screen ---------------------------------
+
+    @Query("SELECT COUNT(*) FROM loan_records")
+    suspend fun countAllTime(): Int
+
+    @Query("SELECT COUNT(*) FROM loan_records WHERE direction = :direction")
+    suspend fun countAllTimeByDirection(direction: LoanDirection): Int
+
+    /** A record with no expected date was never "due", so it can't count as late. */
+    @Query("SELECT COUNT(*) FROM loan_records WHERE state = 'RETURNED' AND (expectedReturnDate IS NULL OR returnedDate <= expectedReturnDate)")
+    suspend fun countReturnedOnTime(): Int
+
+    @Query("SELECT COUNT(*) FROM loan_records WHERE state = 'RETURNED' AND expectedReturnDate IS NOT NULL AND returnedDate > expectedReturnDate")
+    suspend fun countReturnedLate(): Int
+
+    @Query("SELECT SUM(i.estimatedValue) FROM loan_records lr JOIN items i ON lr.itemId = i.id WHERE lr.direction = 'LENT' AND lr.state = 'ACTIVE'")
+    suspend fun sumEstimatedValueOfActiveLentItems(): Double?
+
+    @Query(
+        "SELECT p.name AS personName, COUNT(*) AS loanCount FROM loan_records lr " +
+        "JOIN people p ON lr.personId = p.id GROUP BY lr.personId ORDER BY loanCount DESC LIMIT :limit"
+    )
+    suspend fun topPeopleByLoanCount(limit: Int): List<PersonLoanCountRow>
 }
+
+data class PersonLoanCountRow(val personName: String, val loanCount: Int)

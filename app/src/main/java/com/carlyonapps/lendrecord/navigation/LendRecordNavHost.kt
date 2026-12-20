@@ -26,6 +26,8 @@ import com.carlyonapps.lendrecord.feature.people.PeopleViewModel
 import com.carlyonapps.lendrecord.feature.records.*
 import com.carlyonapps.lendrecord.feature.settings.SettingsScreen
 import com.carlyonapps.lendrecord.feature.settings.SettingsViewModel
+import com.carlyonapps.lendrecord.feature.stats.StatisticsScreen
+import com.carlyonapps.lendrecord.feature.stats.StatisticsViewModel
 
 @Composable
 fun LendRecordNavHost(navController: NavHostController, container: AppContainer, deepLinkRecordId: String? = null) {
@@ -54,6 +56,7 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
                     onBorrowSomething = { navController.navigate(LendRecordDestination.AddRecord.routeFor("BORROWED")) },
                     onAddPerson = { navController.navigate(LendRecordDestination.People.route) },
                     onOpenRecord = { id -> navController.navigate(LendRecordDestination.RecordDetail.routeFor(id)) },
+                    onViewStatistics = { navController.navigate(LendRecordDestination.Statistics.route) },
                 )
             }
 
@@ -75,6 +78,11 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
             composable(LendRecordDestination.Settings.route) {
                 val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory(container.reminderPreferencesRepository))
                 SettingsScreen(vm)
+            }
+
+            composable(LendRecordDestination.Statistics.route) {
+                val vm: StatisticsViewModel = viewModel(factory = StatisticsViewModel.Factory(container.loanRepository))
+                StatisticsScreen(vm, onBack = { navController.popBackStack() })
             }
 
             composable(

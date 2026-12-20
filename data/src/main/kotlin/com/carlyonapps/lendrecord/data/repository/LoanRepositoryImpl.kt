@@ -2,11 +2,19 @@ package com.carlyonapps.lendrecord.data.repository
 
 import com.carlyonapps.lendrecord.core.database.dao.*
 import com.carlyonapps.lendrecord.core.database.entity.*
+import com.carlyonapps.lendrecord.core.database.entity.LoanDirection as DbDirection
 import com.carlyonapps.lendrecord.domain.model.*
 import com.carlyonapps.lendrecord.domain.repository.*
 import kotlinx.coroutines.flow.*
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+
+// NOTE: core.database.entity and domain.model both declare a LoanDirection
+// enum, and both packages are wildcard-imported above (this file needs most
+// of each). A bare `LoanDirection` would be an ambiguous-import compile
+// error, so the database one is aliased to DbDirection here — same fix
+// Mappers.kt already uses. Everywhere below, a bare `LoanDirection` means the
+// domain enum; `DbDirection` means the Room entity enum the DAOs expect.
 
 private const val FREE_ACTIVE_RECORD_LIMIT = 10
 private val DUE_SOON_WINDOW_MILLIS = TimeUnit.DAYS.toMillis(3)
@@ -38,18 +46,18 @@ class LoanRepositoryImpl(
         val now = System.currentTimeMillis()
         val windowEnd = now + DUE_SOON_WINDOW_MILLIS
         return combine(
-            loanRecordDao.observeActiveCount(LoanDirection.LENT),
-            loanRecordDao.observeActiveCount(LoanDirection.BORROWED),
+            loanRecordDao.observeActiveCount(DbDirection.LENT),
+            loanRecordDao.observeActiveCount(DbDirection.BORROWED),
             loanRecordDao.observeDueSoonCount(now, windowEnd),
             loanRecordDao.observeOverdueCount(now),
         ) { lent, borrowed, dueSoon, overdue -> DashboardSummary(lent, borrowed, dueSoon, overdue) }
     }
 
     override fun observeLent(): Flow<List<LoanRecord>> =
-        loanRecordDao.observeByDirectionAndState(LoanDirection.LENT, LoanLifecycleState.ACTIVE).map { it.toDomainList() }
+        loanRecordDao.observeByDirectionAndState(DbDirection.LENT, LoanLifecycleState.ACTIVE).map { it.toDomainList() }
 
     override fun observeBorrowed(): Flow<List<LoanRecord>> =
-        loanRecordDao.observeByDirectionAndState(LoanDirection.BORROWED, LoanLifecycleState.ACTIVE).map { it.toDomainList() }
+        loanRecordDao.observeByDirectionAndState(DbDirection.BORROWED, LoanLifecycleState.ACTIVE).map { it.toDomainList() }
 
     override fun observeDueSoon(): Flow<List<LoanRecord>> {
         val now = System.currentTimeMillis()
@@ -139,5 +147,21 @@ class LoanRepositoryImpl(
             ActivityLogEntryEntity(UUID.randomUUID().toString(), loanRecordId, existing.person.id, ActivityType.RECORD_ARCHIVED, null, null, System.currentTimeMillis())
         )
         reminderScheduler.cancelForLoan(loanRecordId)
+    }
+
+    override suspend fun getStatistics(): StatisticsSummary {
+        val now = System.currentTimeMillis()
+        return StatisticsSummary(
+            totalRecordsAllTime = loanRecordDao.countAllTime(),
+            totalLentAllTime = loanRecordDao.countAllTimeByDirection(LoanDirection.LENT.toDb()),
+            totalBorrowedAllTime = loanRecordDao.countAllTimeByDirection(LoanDirection.BORROWED.toDb()),
+            currentlyLentCount = loanRecordDao.observeActiveCount(LoanDirection.LENT.toDb()).first(),
+            currentlyBorrowedCount = loanRecordDao.observeActiveCount(LoanDirection.BORROWED.toDb()).first(),
+            currentlyOverdueCount = loanRecordDao.observeOverdueCount(now).first(),
+            returnedOnTimeCount = loanRecordDao.countReturnedOnTime(),
+            returnedLateCount = loanRecordDao.countReturnedLate(),
+            estimatedValueLentOut = loanRecordDao.sumEstimatedValueOfActiveLentItems() ?: 0.0,
+            topPeople = loanRecordDao.topPeopleByLoanCount(5).map { PersonLoanCount(it.personName, it.loanCount) },
+        )
     }
 }

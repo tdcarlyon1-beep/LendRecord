@@ -63,3 +63,25 @@ data class DashboardSummary(
     val dueSoonCount: Int,
     val overdueCount: Int,
 )
+
+data class PersonLoanCount(val personName: String, val loanCount: Int)
+
+/** Part 17 — the Statistics/insights screen. A one-shot snapshot rather than
+ *  a live Flow: stats are read-once-per-visit by nature, and every other
+ *  screen's live-Flow pattern would be overkill here. */
+data class StatisticsSummary(
+    val totalRecordsAllTime: Int,
+    val totalLentAllTime: Int,
+    val totalBorrowedAllTime: Int,
+    val currentlyLentCount: Int,
+    val currentlyBorrowedCount: Int,
+    val currentlyOverdueCount: Int,
+    val returnedOnTimeCount: Int,
+    val returnedLateCount: Int,
+    val estimatedValueLentOut: Double,
+    val topPeople: List<PersonLoanCount>,
+) {
+    val totalReturnedCount: Int get() = returnedOnTimeCount + returnedLateCount
+    /** Null when nothing's been returned yet — nothing to score on-time-ness against. */
+    val onTimeReturnRate: Float? get() = if (totalReturnedCount == 0) null else returnedOnTimeCount.toFloat() / totalReturnedCount
+}

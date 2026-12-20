@@ -47,6 +47,9 @@ interface LoanRepository {
     suspend fun createLoan(request: NewLoanRequest): String
     suspend fun markReturned(request: ReturnRequest)
     suspend fun archive(loanRecordId: String)
+
+    /** Part 17 — a one-shot snapshot for the Statistics screen. */
+    suspend fun getStatistics(): StatisticsSummary
 }
 
 class FreeLimitReachedException(val limit: Int) : Exception("Free plan limit of $limit active records reached")

@@ -6,6 +6,7 @@ sealed class LendRecordDestination(val route: String) {
     data object Borrowed : LendRecordDestination("borrowed")
     data object People : LendRecordDestination("people")
     data object Settings : LendRecordDestination("settings")
+    data object Statistics : LendRecordDestination("statistics")
 
     data object AddRecord : LendRecordDestination("add_record?direction={direction}") {
         fun routeFor(direction: String?) = "add_record?direction=${direction ?: ""}"

@@ -48,6 +48,7 @@ dependencies {
     implementation(project(":feature:people"))
     implementation(project(":feature:records"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:stats"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

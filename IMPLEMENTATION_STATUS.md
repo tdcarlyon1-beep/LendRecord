@@ -72,12 +72,31 @@ should be described as finished until it demonstrably is.
       open). There's no server behind this: it only ever resolves on a
       device that already holds that record, which fits an app explicitly
       scoped to local, offline personal records.
+- [x] **Statistics/insights screen** (Part 17): a new "Statistics" screen,
+      reached via the bar-chart icon on Home, shows a one-shot snapshot
+      (`StatisticsSummary`, fetched by `getStatistics()` on `LoanRepository`)
+      rather than a live Flow — stats are read-once-per-visit by nature, with
+      a manual refresh button, so the extra plumbing of a live query would be
+      overkill. Covers: currently lent/borrowed/overdue counts, estimated
+      value of items currently lent out, all-time totals (records/lent/
+      borrowed/returned), on-time vs late return rate with a progress bar,
+      and the top 5 people by number of records. Built as its own Gradle
+      module (`feature:stats`) mirroring the existing feature modules. New
+      `LoanRecordDao` queries do the aggregation (SUM/COUNT/GROUP BY) in SQL
+      rather than in Kotlin, so nothing has to load every record into memory
+      to produce a total.
+      While building this, found and fixed a genuine pre-existing bug in
+      `LoanRepositoryImpl.kt`: it wildcard-imported both
+      `core.database.entity.*` and `domain.model.*`, which each declare their
+      own `LoanDirection` enum, making every bare `LoanDirection.LENT`/
+      `.BORROWED` reference in that file ambiguous and non-compiling. Fixed
+      with the same aliased-import pattern `Mappers.kt` already uses
+      (`LoanDirection as DbDirection` for the Room entity enum).
 
 ## Deliberately stubbed / not yet built
 
 These are not hidden — each has a clear comment in the code pointing here.
 
-- [ ] **Statistics/insights screen** (Part 17)
 - [ ] **Additional themes** (Midnight/Slate/Ocean/Light Professional — the
       theming seam exists in `core/designsystem`, just not populated)
 - [ ] **App lock / biometrics** (Part 19.4)

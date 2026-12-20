@@ -31,6 +31,7 @@ fun HomeScreen(
     onBorrowSomething: () -> Unit,
     onAddPerson: () -> Unit,
     onOpenRecord: (String) -> Unit,
+    onViewStatistics: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -40,12 +41,17 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(LendRecordSpacing.md),
     ) {
         item {
-            Text("LendRecord", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text(
-                "Here's what's out and about right now.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                Column {
+                    Text("LendRecord", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Here's what's out and about right now.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onViewStatistics) { Icon(Icons.Default.BarChart, contentDescription = "Statistics") }
+            }
         }
 
         item {
