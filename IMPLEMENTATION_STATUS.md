@@ -360,7 +360,16 @@ should be described as finished until it demonstrably is.
       both action methods no-op with no current person loaded, toggling
       favourite status, rejecting a blank name without saving, saving valid
       detail edits, and archiving.
-    - Still not done: ViewModel tests for the other 6 ViewModels, Room DAO
+    - Added `PeopleViewModelTest` (5 cases), also in `feature:people`, reusing
+      the same `FakePersonRepository` (extended with a settable active-people
+      list). `uiState` combines the repository's list with an internal search
+      query, so to actually see `setQuery`'s effect the tests keep a
+      background `launch { vm.uiState.collect { ... } }` running for the
+      whole test rather than just reading `.value` once. Covers: blank query
+      shows everyone, a query filters by name case-insensitively, clearing
+      the query restores the full list, `addPerson` rejects a blank name,
+      and `addPerson` builds a new non-favourite Person with a blank id.
+    - Still not done: ViewModel tests for the other 5 ViewModels, Room DAO
       tests, Compose UI tests, navigation tests, billing/backup/migration
       tests — same reasons as above (most need a device/emulator this
       sandbox doesn't have). The fake-repository pattern established here

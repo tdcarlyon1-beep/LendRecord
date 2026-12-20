@@ -13,6 +13,9 @@ class FakePersonRepository : PersonRepository {
     private val personFlow = MutableStateFlow<Person?>(null)
     fun setPerson(person: Person?) { personFlow.value = person }
 
+    private val activeFlow = MutableStateFlow<List<Person>>(emptyList())
+    fun setActive(people: List<Person>) { activeFlow.value = people }
+
     var upsertCallCount = 0
         private set
     var lastUpserted: Person? = null
@@ -23,7 +26,7 @@ class FakePersonRepository : PersonRepository {
     var lastArchivedId: String? = null
         private set
 
-    override fun observeActive(): Flow<List<Person>> = emptyFlow()
+    override fun observeActive(): Flow<List<Person>> = activeFlow
     override fun search(query: String): Flow<List<Person>> = emptyFlow()
     override fun observeById(id: String): Flow<Person?> = personFlow
 
