@@ -1,9 +1,13 @@
 package com.carlyonapps.lendrecord.feature.records
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
 import com.carlyonapps.lendrecord.domain.model.Accessory
 import com.carlyonapps.lendrecord.domain.model.ItemCondition
@@ -38,8 +42,20 @@ fun ReturnRecordScreen(
             if (accessories.isNotEmpty()) {
                 Text("Accessories returned?", style = MaterialTheme.typography.titleMedium)
                 accessories.forEach { acc ->
-                    Row {
-                        Checkbox(checked = acc.id !in missing, onCheckedChange = { checked -> if (checked) missing.remove(acc.id) else missing.add(acc.id) })
+                    val checked = acc.id !in missing
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().toggleable(
+                            value = checked,
+                            onValueChange = { newChecked -> if (newChecked) missing.remove(acc.id) else missing.add(acc.id) },
+                            role = Role.Checkbox,
+                        ),
+                    ) {
+                        // onCheckedChange = null: the Row's own toggleable() above handles the
+                        // tap, so the whole row — not just the small checkbox hit target — is
+                        // tappable and announced as one control by a screen reader.
+                        Checkbox(checked = checked, onCheckedChange = null)
+                        Spacer(Modifier.width(8.dp))
                         Text(acc.name)
                     }
                 }

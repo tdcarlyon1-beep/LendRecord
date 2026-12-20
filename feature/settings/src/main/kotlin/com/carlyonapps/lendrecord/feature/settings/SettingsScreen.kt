@@ -5,8 +5,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,15 +19,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import com.carlyonapps.lendrecord.core.designsystem.LendRecordSpacing
 import com.carlyonapps.lendrecord.core.security.BiometricAuthenticator
+import com.carlyonapps.lendrecord.domain.model.BillingConnectionState
 import com.carlyonapps.lendrecord.domain.model.DarkModePreference
+import com.carlyonapps.lendrecord.domain.model.EntitlementProduct
+import com.carlyonapps.lendrecord.domain.model.ProductOffer
 import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 
 @Composable
@@ -76,9 +84,14 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         }
 
         SettingsSection("Reminders") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = remindersEnabled, onValueChange = viewModel::setRemindersEnabled, role = Role.Switch,
+                ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Text("Remind me when something is due back")
-                Switch(checked = remindersEnabled, onCheckedChange = viewModel::setRemindersEnabled)
+                Switch(checked = remindersEnabled, onCheckedChange = null)
             }
             if (remindersEnabled) {
                 Spacer(Modifier.height(8.dp))
@@ -97,9 +110,14 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         }
 
         SettingsSection("Security") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = appLockEnabled, onValueChange = viewModel::setAppLockEnabled, role = Role.Switch,
+                ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Text("Require fingerprint/face unlock to open the app")
-                Switch(checked = appLockEnabled, onCheckedChange = viewModel::setAppLockEnabled)
+                Switch(checked = appLockEnabled, onCheckedChange = null)
             }
             if (!biometricAvailable) {
                 Spacer(Modifier.height(8.dp))
@@ -112,7 +130,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             }
         }
         BackupRestoreSection(viewModel)
-        SettingsSection("Purchases") { Text("Remove Ads · LendRecord Plus · Restore purchases — Phase 6 (core/billing)") }
+        PurchasesSection(viewModel, activity)
         SettingsSection("About") { Text("LendRecord 0.1.0 · Know what you've lent. Know what you've borrowed. Never lose track.") }
     }
 }
@@ -331,6 +349,79 @@ private fun BackupRestoreSection(viewModel: SettingsViewModel) {
             confirmButton = { TextButton(onClick = viewModel::resetRestoreState) { Text("OK") } },
         )
         else -> Unit
+    }
+}
+
+/**
+ * Part 20.4 — Google Play Billing. Remove Ads and LendRecord Plus are both
+ * one-time (non-consumable) products; once owned, the row shows "Owned"
+ * instead of a price forever (there's nothing left to buy again). A price
+ * only shows once Play Billing has actually reported one back via
+ * [SettingsViewModel.availableProducts] — see BillingRepository's "needs
+ * your input" note on the Play Console product IDs this depends on.
+ */
+@Composable
+private fun PurchasesSection(viewModel: SettingsViewModel, activity: FragmentActivity?) {
+    val connectionState by viewModel.billingConnectionState.collectAsState()
+    val owned by viewModel.ownedEntitlements.collectAsState()
+    val products by viewModel.availableProducts.collectAsState()
+    val restoring by viewModel.restorePurchasesInProgress.collectAsState()
+
+    SettingsSection("Purchases") {
+        if (connectionState == BillingConnectionState.UNAVAILABLE || connectionState == BillingConnectionState.ERROR) {
+            Text(
+                "Google Play Billing isn't available right now — make sure you're signed in to the Play Store and connected to the internet, then try again.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.height(LendRecordSpacing.sm))
+        }
+
+        PurchaseRow(
+            title = "Remove Ads",
+            description = "Hide ads throughout the app, forever.",
+            offer = products.find { it.product == EntitlementProduct.REMOVE_ADS },
+            owned = EntitlementProduct.REMOVE_ADS in owned,
+            onPurchase = { activity?.let { viewModel.purchase(it, EntitlementProduct.REMOVE_ADS) } },
+        )
+        Spacer(Modifier.height(LendRecordSpacing.sm))
+        PurchaseRow(
+            title = "LendRecord Plus",
+            description = "Unlimited active records and CSV export.",
+            offer = products.find { it.product == EntitlementProduct.PLUS },
+            owned = EntitlementProduct.PLUS in owned,
+            onPurchase = { activity?.let { viewModel.purchase(it, EntitlementProduct.PLUS) } },
+        )
+
+        Spacer(Modifier.height(LendRecordSpacing.md))
+        OutlinedButton(onClick = viewModel::restorePurchases, enabled = !restoring) {
+            Text(if (restoring) "Restoring…" else "Restore purchases")
+        }
+    }
+}
+
+@Composable
+private fun PurchaseRow(title: String, description: String, offer: ProductOffer?, owned: Boolean, onPurchase: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(LendRecordSpacing.sm))
+        when {
+            owned -> AssistChip(
+                onClick = {},
+                enabled = false,
+                label = { Text("Owned") },
+                leadingIcon = { Icon(Icons.Default.Check, contentDescription = null) },
+            )
+            offer != null -> Button(onClick = onPurchase) { Text(offer.formattedPrice) }
+            // No ProductDetails yet — still connecting, or the matching Play
+            // Console product doesn't exist/propagate yet. Deliberately no
+            // button here: a price-less purchase button would either do
+            // nothing or crash inside launchPurchaseFlow.
+            else -> Text("—", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

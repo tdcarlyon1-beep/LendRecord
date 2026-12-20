@@ -1,12 +1,17 @@
 package com.carlyonapps.lendrecord.feature.settings
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.carlyonapps.lendrecord.domain.model.BillingConnectionState
 import com.carlyonapps.lendrecord.domain.model.DarkModePreference
+import com.carlyonapps.lendrecord.domain.model.EntitlementProduct
+import com.carlyonapps.lendrecord.domain.model.ProductOffer
 import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.BackupRepository
+import com.carlyonapps.lendrecord.domain.repository.BillingRepository
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.PlusRequiredException
 import com.carlyonapps.lendrecord.domain.repository.ReminderPreferencesRepository
@@ -46,15 +51,13 @@ sealed class CsvExportState {
     data class Failed(val message: String) : CsvExportState()
 }
 
-/** Purchase prefs will back onto core/billing in later Phase 5-6 work.
- * Reminders (Part 12), Appearance/themes (Part 23), App Lock (Part 19.4) and
- * encrypted manual backup/restore (Part 19.6) are wired up now. */
 class SettingsViewModel(
     private val reminderPreferences: ReminderPreferencesRepository,
     private val themePreferences: ThemePreferencesRepository,
     private val appLockPreferences: AppLockPreferencesRepository,
     private val backupRepository: BackupRepository,
     private val loanRepository: LoanRepository,
+    private val billingRepository: BillingRepository,
 ) : ViewModel() {
 
     val remindersEnabled: StateFlow<Boolean> =
@@ -80,6 +83,16 @@ class SettingsViewModel(
 
     private val _csvExportState = MutableStateFlow<CsvExportState>(CsvExportState.Idle)
     val csvExportState: StateFlow<CsvExportState> = _csvExportState.asStateFlow()
+
+    // Part 20.4: Google Play Billing. billingRepository's StateFlows are
+    // already application-scoped (see AppContainer), so these just expose
+    // them directly rather than re-wrapping with stateIn.
+    val billingConnectionState: StateFlow<BillingConnectionState> = billingRepository.connectionState
+    val ownedEntitlements: StateFlow<Set<EntitlementProduct>> = billingRepository.entitlements
+    val availableProducts: StateFlow<List<ProductOffer>> = billingRepository.availableProducts
+
+    private val _restorePurchasesInProgress = MutableStateFlow(false)
+    val restorePurchasesInProgress: StateFlow<Boolean> = _restorePurchasesInProgress.asStateFlow()
 
     fun setRemindersEnabled(enabled: Boolean) {
         viewModelScope.launch { reminderPreferences.setEnabled(enabled) }
@@ -152,16 +165,32 @@ class SettingsViewModel(
         _csvExportState.value = CsvExportState.Idle
     }
 
+    fun purchase(activity: Activity, product: EntitlementProduct) {
+        billingRepository.purchase(activity, product)
+    }
+
+    fun restorePurchases() {
+        _restorePurchasesInProgress.value = true
+        viewModelScope.launch {
+            try {
+                billingRepository.restorePurchases()
+            } finally {
+                _restorePurchasesInProgress.value = false
+            }
+        }
+    }
+
     class Factory(
         private val reminderPreferences: ReminderPreferencesRepository,
         private val themePreferences: ThemePreferencesRepository,
         private val appLockPreferences: AppLockPreferencesRepository,
         private val backupRepository: BackupRepository,
         private val loanRepository: LoanRepository,
+        private val billingRepository: BillingRepository,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             @Suppress("UNCHECKED_CAST")
-            return SettingsViewModel(reminderPreferences, themePreferences, appLockPreferences, backupRepository, loanRepository) as T
+            return SettingsViewModel(reminderPreferences, themePreferences, appLockPreferences, backupRepository, loanRepository, billingRepository) as T
         }
     }
 }

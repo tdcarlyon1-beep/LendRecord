@@ -120,7 +120,7 @@ fun RecordDetailScreen(
                     items(photos, key = { it.id }) { photo ->
                         Box {
                             PhotoThumbnail(photo.filePath, size = 84.dp)
-                            IconButton(onClick = { viewModel.deletePhoto(photo.id) }, modifier = Modifier.align(Alignment.TopEnd).size(24.dp)) {
+                            IconButton(onClick = { viewModel.deletePhoto(photo.id) }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
                                 Icon(Icons.Default.Close, contentDescription = "Delete photo", tint = MaterialTheme.colorScheme.error)
                             }
                         }

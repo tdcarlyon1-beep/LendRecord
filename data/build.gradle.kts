@@ -17,6 +17,10 @@ dependencies {
     implementation(project(":core:database"))
     // Part 19.6: BackupRepositoryImpl uses BackupCrypto for the encrypted backup/restore feature.
     implementation(project(":core:security"))
+    // Part 20.4: BillingRepositoryImpl wraps LendRecordBillingClient. core:billing
+    // exposes the Play Billing Library's own types as `api`, so they're visible
+    // here too (ProductDetails/Purchase appear in BillingRepositoryImpl's code).
+    implementation(project(":core:billing"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime.ktx)

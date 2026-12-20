@@ -1,6 +1,7 @@
 package com.carlyonapps.lendrecord.data.di
 
 import android.content.Context
+import com.carlyonapps.lendrecord.core.billing.LendRecordBillingClient
 import com.carlyonapps.lendrecord.core.database.LendRecordDatabase
 import com.carlyonapps.lendrecord.core.database.entity.DEFAULT_CATEGORIES
 import com.carlyonapps.lendrecord.core.database.entity.EntitlementProduct
@@ -10,12 +11,14 @@ import com.carlyonapps.lendrecord.data.datastore.DataStoreThemePreferencesReposi
 import com.carlyonapps.lendrecord.data.reminders.WorkManagerReminderScheduler
 import com.carlyonapps.lendrecord.data.repository.ActivityRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.BackupRepositoryImpl
+import com.carlyonapps.lendrecord.data.repository.BillingRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.LoanRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PersonRepositoryImpl
 import com.carlyonapps.lendrecord.data.repository.PhotoRepositoryImpl
 import com.carlyonapps.lendrecord.domain.repository.ActivityRepository
 import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.BackupRepository
+import com.carlyonapps.lendrecord.domain.repository.BillingRepository
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
 import com.carlyonapps.lendrecord.domain.repository.PersonRepository
 import com.carlyonapps.lendrecord.domain.repository.PhotoRepository
@@ -68,6 +71,12 @@ class AppContainer(context: Context, externalScope: CoroutineScope) {
         appContext = appContext,
         database = database,
         reminderScheduler = reminderScheduler,
+    )
+
+    val billingRepository: BillingRepository = BillingRepositoryImpl(
+        billingClient = LendRecordBillingClient(appContext),
+        entitlementDao = database.purchaseEntitlementDao(),
+        externalScope = externalScope,
     )
 
     init {

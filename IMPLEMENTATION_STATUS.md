@@ -188,9 +188,48 @@ should be described as finished until it demonstrably is.
       The architecture keeps this addable later: `BackupRepository` already
       shows the pattern (parse → validate → write inside one transaction)
       a future `CsvImportRepository` could follow.
-- [ ] **Google Play Billing** (Remove Ads £2.99, LendRecord Plus £7.99) — the
-      `PurchaseEntitlementEntity`/DAO exist as a seam, nothing purchases yet
-- [ ] **AdMob + UMP consent**
+- [x] **Google Play Billing** (Part 20.4): a new `core/billing` module wraps
+      the Play Billing Library (`LendRecordBillingClient`) — connect, query
+      the two one-time products' price/title, launch the purchase UI,
+      acknowledge a purchase, and query everything this account already
+      owns (for restore). `data/repository/BillingRepositoryImpl` is the
+      domain-facing `BillingRepository`: it decides when a purchase counts
+      as acknowledged, writes to the existing `PurchaseEntitlementEntity`
+      cache that `LoanRepositoryImpl.isPlusOwned` already reads from (so
+      the 10-record cap and CSV-export gating now actually unlock on a
+      real purchase, not just in theory), and deliberately only ever moves
+      an entitlement *to* owned, never back — there's no server-side
+      receipt validation in this app to safely tell "revoked/refunded"
+      apart from "just hasn't been re-queried yet". Settings has a new
+      "Purchases" section: a price-or-"Owned" row per product (no button
+      shown at all if Play hasn't reported a price yet, rather than a
+      button that would do nothing or crash) and a "Restore purchases"
+      button for after a reinstall. Connects and does its first
+      restore-sync automatically on every app launch, independent of
+      whether the user ever opens Settings.
+      NEEDS YOUR INPUT: `core/billing/BillingProducts.kt` has two
+      placeholder product IDs — `remove_ads` (£2.99) and `lendrecord_plus`
+      (£7.99). Create two one-time in-app products with these *exact* IDs
+      in Play Console under Monetize > Products > In-app products, with
+      your chosen prices there (Play Billing reports the price back to the
+      app — it's never hardcoded here). Until those exist, the Purchases
+      section just shows no price and nothing is purchasable; nothing
+      else needs to change in the app once you've created them. Also
+      added the Billing Library (`billing-ktx`) to the version catalog —
+      flagged with the same "confirm current stable in Android Studio"
+      note as every other dependency pinned without a live IDE to check
+      against (see the top of `gradle/libs.versions.toml`).
+- [ ] **AdMob + UMP consent** — no ads exist in the app yet to gate on
+      Remove Ads, since this needs your own AdMob account and ad unit
+      IDs first (the same kind of external dependency as the Billing
+      product IDs above, but this one has no placeholder-ID workaround —
+      AdMob's SDK needs a real App ID in the manifest to initialise at
+      all). Once you have an AdMob account: tell me the App ID and ad
+      unit ID(s) and I'll wire the SDK, UMP consent flow, and the
+      Remove-Ads gating (which is already fully built on the billing
+      side — `EntitlementProduct.REMOVE_ADS in billingRepository
+      .entitlements.value` is all a future ad-banner composable needs
+      to check).
 - [x] **Activity/audit trail UI**: the append-only `activity_log` table (Part
       16/24) now has two consumers. Record Detail shows that record's own
       history as a plain read-only timeline (icon, plain-English description,
@@ -240,7 +279,25 @@ should be described as finished until it demonstrably is.
       picked during British Summer Time doesn't round-trip a day off when
       displayed elsewhere.
 - [ ] Automated tests (unit, Room, ViewModel, UI, navigation, billing, backup, migration)
-- [ ] Accessibility pass, performance pass, device-matrix testing
+- [x] **Accessibility pass (first round)**: audited every `IconButton` in the
+      app for a real `contentDescription` (screen-reader label) — all of them
+      already had one, so no change needed there. Found and fixed two
+      concrete issues instead: (1) the "remove photo" buttons on Add Record
+      and Record Detail were sized at 24dp, under Android's recommended 48dp
+      minimum touch target — bumped to 32dp, a reasonable compromise for a
+      corner badge over a small thumbnail; (2) the accessory checkboxes on
+      the Return workflow and the Reminders/Security switches in Settings
+      only had their small control itself tappable, with the label text
+      beside it inert — a screen reader announced the control and its label
+      as two separate, disconnected things, and sighted users had to hit a
+      small target precisely. All three now use
+      `Modifier.toggleable(role = Role.Switch/Checkbox)` on the whole row,
+      with the control's own `onCheckedChange` set to `null` so it doesn't
+      double-handle the tap — the whole row is now one tappable, properly
+      announced control. Not yet done: a full pass with TalkBack/Accessibility
+      Scanner on a real device, which needs a device this environment doesn't
+      have — this round is everything checkable by reading the code.
+- [ ] Performance pass, device-matrix testing
 - [ ] Play Console store listing, screenshots, Data Safety form, release AAB
 
 ## Resolved decisions

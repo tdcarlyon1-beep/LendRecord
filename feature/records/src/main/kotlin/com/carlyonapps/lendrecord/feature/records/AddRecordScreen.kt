@@ -203,7 +203,7 @@ internal fun PhotosEditor(pendingUris: List<String>, onAdd: (String) -> Unit, on
                         PhotoThumbnail(uri, size = 72.dp)
                         IconButton(
                             onClick = { onRemove(uri) },
-                            modifier = Modifier.align(Alignment.TopEnd).size(24.dp),
+                            modifier = Modifier.align(Alignment.TopEnd).size(32.dp),
                         ) {
                             Icon(Icons.Default.Close, contentDescription = "Remove photo", tint = MaterialTheme.colorScheme.error)
                         }
