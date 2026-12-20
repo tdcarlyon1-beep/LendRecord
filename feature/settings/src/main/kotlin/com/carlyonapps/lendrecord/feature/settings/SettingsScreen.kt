@@ -220,10 +220,10 @@ private fun BackupRestoreSection(viewModel: SettingsViewModel) {
         HorizontalDivider()
         Spacer(Modifier.height(LendRecordSpacing.md))
 
-        Text("Export every loan record as a spreadsheet (CSV) — for your own reference, not an encrypted backup.", style = MaterialTheme.typography.bodySmall)
+        Text("Export every loan record as a spreadsheet (CSV) — for your own reference, not an encrypted backup. A LendRecord Plus feature.", style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(LendRecordSpacing.sm))
         OutlinedButton(onClick = viewModel::startCsvExport, enabled = csvExportState !is CsvExportState.InProgress) {
-            Text("Export to CSV")
+            Text("Export to CSV (Plus)")
         }
         if (csvExportState is CsvExportState.InProgress) {
             Spacer(Modifier.height(LendRecordSpacing.sm))
@@ -292,6 +292,15 @@ private fun BackupRestoreSection(viewModel: SettingsViewModel) {
             onDismissRequest = viewModel::resetCsvExportState,
             title = { Text("Export failed") },
             text = { Text((csvExportState as CsvExportState.Failed).message) },
+            confirmButton = { TextButton(onClick = viewModel::resetCsvExportState) { Text("OK") } },
+        )
+    }
+
+    if (csvExportState is CsvExportState.RequiresPlus) {
+        AlertDialog(
+            onDismissRequest = viewModel::resetCsvExportState,
+            title = { Text("LendRecord Plus required") },
+            text = { Text("Exporting to CSV is a LendRecord Plus feature. Upgrade to Plus to export your records as a spreadsheet.") },
             confirmButton = { TextButton(onClick = viewModel::resetCsvExportState) { Text("OK") } },
         )
     }

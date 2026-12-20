@@ -169,12 +169,18 @@ class LoanRepositoryImpl(
     }
 
     override suspend fun exportLoanRecordsCsv(): String {
+        if (!isPlusOwned()) throw PlusRequiredException("CSV export")
+
         val rows = loanRecordDao.getAllWithDetailsForExport()
         val accessoryNamesByLoan = loanRecordDao.accessoryNamesByLoanForExport().associate { it.loanRecordId to it.names }
         val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.UK)
 
+        // Record ID is included so an export taken later can still be matched
+        // back to the same loan even if the item/person have since been
+        // renamed — it's a stable reference, not something to edit and
+        // re-import (CSV import isn't supported; see IMPLEMENTATION_STATUS.md).
         val header = listOf(
-            "Direction", "Item", "Category", "Person", "Status", "Start Date", "Expected Return Date",
+            "Record ID", "Direction", "Item", "Category", "Person", "Status", "Start Date", "Expected Return Date",
             "Returned Date", "Condition At Handover", "Condition On Return", "Accessories", "Estimated Value", "Notes",
         )
         val builder = StringBuilder(header.joinToString(",") { csvField(it) }).append("\r\n")
@@ -182,6 +188,7 @@ class LoanRepositoryImpl(
         for (row in rows) {
             val record = row.record
             val fields = listOf(
+                record.id,
                 record.direction.name,
                 row.item.name,
                 categoryNameFor(row.item.categoryId).orEmpty(),
@@ -201,12 +208,24 @@ class LoanRepositoryImpl(
         return builder.toString()
     }
 
-    /** CSV (RFC 4180): wrap in quotes and double up internal quotes whenever
-     *  the field itself contains a comma, quote or newline. */
-    private fun csvField(value: String): String =
-        if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
-            "\"${value.replace("\"", "\"\"")}\""
+    /** CSV (RFC 4180) escaping, plus formula-injection hardening: a field
+     *  whose first character is one of `= + - @` (or a tab) is read as a
+     *  formula by Excel/Sheets/LibreOffice when the CSV is opened, so a
+     *  leading apostrophe is added to force it to be read as plain text —
+     *  the same mitigation OWASP recommends for CSV export. None of this
+     *  app's own data is attacker-controlled, but a borrower's/item's name
+     *  is still free text the user typed, so it's treated the same as any
+     *  untrusted field would be. */
+    private fun csvField(value: String): String {
+        val neutralized = if (value.firstOrNull() in FORMULA_TRIGGER_CHARS) "'$value" else value
+        return if (neutralized.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
+            "\"${neutralized.replace("\"", "\"\"")}\""
         } else {
-            value
+            neutralized
         }
+    }
+
+    private companion object {
+        val FORMULA_TRIGGER_CHARS = setOf('=', '+', '-', '@', '\t')
+    }
 }

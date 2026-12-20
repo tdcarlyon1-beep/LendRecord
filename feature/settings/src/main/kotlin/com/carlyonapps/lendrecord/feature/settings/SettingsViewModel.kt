@@ -8,6 +8,7 @@ import com.carlyonapps.lendrecord.domain.model.ThemeVariant
 import com.carlyonapps.lendrecord.domain.repository.AppLockPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.BackupRepository
 import com.carlyonapps.lendrecord.domain.repository.LoanRepository
+import com.carlyonapps.lendrecord.domain.repository.PlusRequiredException
 import com.carlyonapps.lendrecord.domain.repository.ReminderPreferencesRepository
 import com.carlyonapps.lendrecord.domain.repository.RestoreResult
 import com.carlyonapps.lendrecord.domain.repository.ThemePreferencesRepository
@@ -41,6 +42,7 @@ sealed class CsvExportState {
     data object Idle : CsvExportState()
     data object InProgress : CsvExportState()
     data class Ready(val csv: String) : CsvExportState()
+    data object RequiresPlus : CsvExportState()
     data class Failed(val message: String) : CsvExportState()
 }
 
@@ -138,6 +140,8 @@ class SettingsViewModel(
         viewModelScope.launch {
             _csvExportState.value = try {
                 CsvExportState.Ready(loanRepository.exportLoanRecordsCsv())
+            } catch (e: PlusRequiredException) {
+                CsvExportState.RequiresPlus
             } catch (e: Exception) {
                 CsvExportState.Failed(e.message ?: "Couldn't export your records.")
             }

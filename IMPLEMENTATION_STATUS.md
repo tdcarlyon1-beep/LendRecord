@@ -156,22 +156,38 @@ should be described as finished until it demonstrably is.
       commits. AES-GCM's authentication tag means a wrong password and a
       corrupted/tampered file both surface as one clear "couldn't restore"
       message rather than silently producing garbage data.
-- [x] **CSV export** (half of "CSV import/export"): Settings > Data has an
-      "Export to CSV" action producing a plain-text spreadsheet of every loan
-      record (direction, item, category, person, status, dates, conditions,
-      accessories, estimated value, notes), RFC 4180-escaped, UK date format
-      (dd/mm/yyyy) to match the app's audience. This is for the user's own
-      reference/analysis in a spreadsheet — unlike the encrypted backup
-      above, it's plain text and isn't meant to be re-imported 1:1.
-      **CSV import is deliberately not built yet** — unlike export, it's a
-      genuine design decision rather than an execution detail: items and
-      people in this app only exist as part of a loan record (there's no
-      standalone item/person inventory to import into), so "import a CSV"
-      could mean several different, incompatible things (new loan records
-      with person/item matching-or-creation rules, or bulk-adding people/
-      items with no loan attached). Flagged for Tony to specify rather than
-      guessed, since a wrong guess here means rebuilding real user-facing
-      data-entry behaviour, not just a wiring choice.
+- [x] **CSV export** — Tony decided (2026-12-20): ship export only, as a
+      LendRecord Plus feature; don't build CSV import for this release.
+      Settings > Data has an "Export to CSV (Plus)" action producing a
+      plain-text spreadsheet of every loan record: a stable Record ID (the
+      loan record's own UUID, so an export taken later can still be matched
+      back to the same loan even after the item/person have been renamed),
+      direction, item, category, person, status, dates, conditions,
+      accessories, estimated value and notes. RFC 4180-escaped, UK date
+      format (dd/mm/yyyy). `exportLoanRecordsCsv()` throws
+      `PlusRequiredException` when Plus isn't owned (same `isPlusOwned`
+      check `createLoan()`'s free-record-limit already uses), surfaced in
+      Settings as its own "LendRecord Plus required" dialog rather than a
+      generic error. Every field is also hardened against CSV formula
+      injection — a field starting with `= + - @` or a tab is prefixed with
+      an apostrophe before the normal RFC 4180 quoting, the standard OWASP
+      mitigation for a spreadsheet silently executing a formula from a
+      borrower's/item's name — even though none of this app's data is
+      attacker-controlled, a person's typed name is still untrusted text as
+      far as a spreadsheet app is concerned. This export is for the user's
+      own reference/analysis — unlike the encrypted backup above, it's plain
+      text, isn't a full snapshot (no photos), and isn't meant to be
+      re-imported.
+      **CSV import is not built** (explicit decision, not an oversight):
+      items and people in this app only exist as part of a loan record —
+      there's no standalone item/person inventory to import into — so
+      "import a CSV" had no single obvious meaning without a real design
+      (new loan records with person/item matching-or-creation rules vs.
+      bulk-adding people/items with no loan attached). Tony chose to skip it
+      for now rather than have a guessed design built and likely redone.
+      The architecture keeps this addable later: `BackupRepository` already
+      shows the pattern (parse → validate → write inside one transaction)
+      a future `CsvImportRepository` could follow.
 - [ ] **Google Play Billing** (Remove Ads £2.99, LendRecord Plus £7.99) — the
       `PurchaseEntitlementEntity`/DAO exist as a seam, nothing purchases yet
 - [ ] **AdMob + UMP consent**

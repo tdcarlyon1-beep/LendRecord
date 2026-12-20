@@ -53,8 +53,11 @@ interface LoanRepository {
 
     /** A plain-text CSV of every loan record, for opening in a spreadsheet —
      *  not encrypted and not meant to be re-imported 1:1 (that's what the
-     *  encrypted backup in Settings > Data is for). */
+     *  encrypted backup in Settings > Data is for). A LendRecord Plus
+     *  feature: throws [PlusRequiredException] if Plus isn't owned. */
     suspend fun exportLoanRecordsCsv(): String
 }
 
 class FreeLimitReachedException(val limit: Int) : Exception("Free plan limit of $limit active records reached")
+
+class PlusRequiredException(val feature: String) : Exception("$feature requires LendRecord Plus")
