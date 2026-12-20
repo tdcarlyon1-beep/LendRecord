@@ -77,6 +77,9 @@ class LoanRepositoryImpl(
         combine(observeLent(), observeBorrowed()) { lent, borrowed -> lent + borrowed }
             .map { all -> all.filter { r -> r.item.name.contains(query, true) || r.person.name.contains(query, true) } }
 
+    override fun observeForPerson(personId: String): Flow<List<LoanRecord>> =
+        loanRecordDao.observeByPersonId(personId).map { it.toDomainList() }
+
     override suspend fun createLoan(request: NewLoanRequest): String {
         if (!isPlusOwned() && loanRecordDao.countActiveRecords() >= FREE_ACTIVE_RECORD_LIMIT) {
             throw FreeLimitReachedException(FREE_ACTIVE_RECORD_LIMIT)

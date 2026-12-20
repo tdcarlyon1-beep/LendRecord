@@ -14,6 +14,9 @@ sealed class LendRecordDestination(val route: String) {
     data object RecordDetail : LendRecordDestination("record/{recordId}") {
         fun routeFor(recordId: String) = "record/$recordId"
     }
+    data object PersonDetail : LendRecordDestination("person/{personId}") {
+        fun routeFor(personId: String) = "person/$personId"
+    }
     data object ReturnRecord : LendRecordDestination("record/{recordId}/return") {
         fun routeFor(recordId: String) = "record/$recordId/return"
     }

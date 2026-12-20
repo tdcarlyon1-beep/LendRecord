@@ -20,12 +20,17 @@ fun ReturnRecordScreen(
     val record by viewModel.record.collectAsState()
     var condition by remember { mutableStateOf(ItemCondition.GOOD) }
     var notes by remember { mutableStateOf("") }
+    var returnedDate by remember { mutableStateOf(System.currentTimeMillis()) }
+    var dateError by remember { mutableStateOf<String?>(null) }
     val missing = remember { mutableStateListOf<String>() }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Confirm Return") }, navigationIcon = { TextButton(onClick = onCancel) { Text("Cancel") } }) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(LendRecordSpacing.md), verticalArrangement = Arrangement.spacedBy(LendRecordSpacing.sm)) {
+            DateField(label = "Return date", dateMillis = returnedDate, onDateSelected = { d -> d?.let { returnedDate = it } }, modifier = Modifier.fillMaxWidth())
+            dateError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
             Text("Condition on return", style = MaterialTheme.typography.titleMedium)
             ConditionRow(selected = condition, onSelect = { condition = it })
 
@@ -43,7 +48,15 @@ fun ReturnRecordScreen(
             OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth())
 
             Button(
-                onClick = { viewModel.markReturned(condition, missing.isEmpty(), missing.toList(), notes.ifBlank { null }, onDone) },
+                onClick = {
+                    val startDate = record?.startDate
+                    if (startDate != null && returnedDate < startDate) {
+                        dateError = "Return date can't be before the start date."
+                    } else {
+                        dateError = null
+                        viewModel.markReturned(returnedDate, condition, missing.isEmpty(), missing.toList(), notes.ifBlank { null }, onDone)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Confirm Returned") }
         }

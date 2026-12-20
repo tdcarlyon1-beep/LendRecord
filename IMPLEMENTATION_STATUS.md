@@ -210,8 +210,35 @@ should be described as finished until it demonstrably is.
       each event is logged at its own point of change in `LoanRepositoryImpl`
       rather than through this interface, so the trail can't drift from what
       actually happened.
-- [ ] **Person Detail screen** (tapping a person in People currently does nothing)
-- [ ] **Date pickers** for start/return date (fields exist; no picker dialog wired)
+- [x] **Person Detail screen**: tapping a person in People now opens their
+      contact details (phone/email/address/notes, editable via a dialog) and
+      favourite toggle, plus their full loan history in every state — active,
+      returned and archived — not just what's currently out, via a new
+      `LoanRepository.observeForPerson()` backed by a dedicated
+      `LoanRecordDao.observeByPersonId()` query (deliberately not reusing
+      `observeLent()`/`observeBorrowed()`, which only return ACTIVE records —
+      a history view that silently dropped returned/archived loans would
+      understate it). Tapping a history row opens that record's own detail
+      screen. "Archive Person" reuses the existing non-destructive
+      `PersonRepository.archive()` — they stop appearing when adding a new
+      record, but every past record with them, and this screen's own history
+      for them, is unaffected.
+- [x] **Date pickers** for start/return date: a new shared `DateField`
+      composable wraps Material 3's own `DatePickerDialog` (no extra
+      dependency) and replaces free-text/hardcoded dates in three places —
+      Add Record's start date (previously not user-editable at all; always
+      saved as "now") and expected return date (previously a static label
+      reading "no date set"), and the return workflow's return date
+      (previously always saved as "now", so a return logged a day late
+      couldn't be backdated). Both forms now reject a date combination that
+      can't be true (return/expected-return before the record's own start
+      date) with an inline error rather than silently saving it.
+      `DatePickerState.selectedDateMillis` is UTC midnight of the chosen day
+      regardless of device timezone — a well-documented Compose Material3
+      quirk — while the rest of the app treats a stored date as local-
+      timezone wall-clock time; `DateField` converts both ways so a date
+      picked during British Summer Time doesn't round-trip a day off when
+      displayed elsewhere.
 - [ ] Automated tests (unit, Room, ViewModel, UI, navigation, billing, backup, migration)
 - [ ] Accessibility pass, performance pass, device-matrix testing
 - [ ] Play Console store listing, screenshots, Data Safety form, release AAB

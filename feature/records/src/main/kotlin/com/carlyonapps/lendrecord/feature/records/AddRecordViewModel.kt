@@ -26,6 +26,7 @@ data class AddRecordFormState(
     val existingPersonId: String? = null,
     val newPersonName: String = "",
     val newPersonPhone: String = "",
+    val startDateMillis: Long = System.currentTimeMillis(),
     val expectedReturnDateMillis: Long? = null,
     val conditionAtHandover: ItemCondition = ItemCondition.GOOD,
     val handoverNotes: String = "",
@@ -63,6 +64,10 @@ class AddRecordViewModel(
     fun submit() {
         val f = _form.value
         val direction = f.direction ?: return
+        if (f.expectedReturnDateMillis != null && f.expectedReturnDateMillis < f.startDateMillis) {
+            _form.value = f.copy(errorMessage = "Expected return date can't be before the start date.")
+            return
+        }
         viewModelScope.launch {
             _form.value = f.copy(isSaving = true, errorMessage = null)
             val request = NewLoanRequest(
@@ -79,7 +84,7 @@ class AddRecordViewModel(
                 newPersonName = if (f.existingPersonId == null) f.newPersonName.trim() else null,
                 newPersonPhone = f.newPersonPhone.ifBlank { null },
                 newPersonEmail = null,
-                startDate = System.currentTimeMillis(),
+                startDate = f.startDateMillis,
                 expectedReturnDate = f.expectedReturnDateMillis,
                 conditionAtHandover = f.conditionAtHandover,
                 handoverNotes = f.handoverNotes.ifBlank { null },

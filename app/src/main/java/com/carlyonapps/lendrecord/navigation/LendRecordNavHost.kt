@@ -23,6 +23,8 @@ import com.carlyonapps.lendrecord.feature.lent.LentScreen
 import com.carlyonapps.lendrecord.feature.lent.LentViewModel
 import com.carlyonapps.lendrecord.feature.people.PeopleScreen
 import com.carlyonapps.lendrecord.feature.people.PeopleViewModel
+import com.carlyonapps.lendrecord.feature.people.PersonDetailScreen
+import com.carlyonapps.lendrecord.feature.people.PersonDetailViewModel
 import com.carlyonapps.lendrecord.feature.records.*
 import com.carlyonapps.lendrecord.feature.settings.SettingsScreen
 import com.carlyonapps.lendrecord.feature.settings.SettingsViewModel
@@ -72,7 +74,20 @@ fun LendRecordNavHost(navController: NavHostController, container: AppContainer,
 
             composable(LendRecordDestination.People.route) {
                 val vm: PeopleViewModel = viewModel(factory = PeopleViewModel.Factory(container.personRepository))
-                PeopleScreen(vm, onOpenPerson = { /* person detail is a Phase 3 follow-up */ })
+                PeopleScreen(vm, onOpenPerson = { id -> navController.navigate(LendRecordDestination.PersonDetail.routeFor(id)) })
+            }
+
+            composable(
+                LendRecordDestination.PersonDetail.route,
+                arguments = listOf(navArgument("personId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val personId = backStackEntry.arguments?.getString("personId")!!
+                val vm: PersonDetailViewModel = viewModel(factory = PersonDetailViewModel.Factory(personId, container.personRepository, container.loanRepository))
+                PersonDetailScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenRecord = { id -> navController.navigate(LendRecordDestination.RecordDetail.routeFor(id)) },
+                )
             }
 
             composable(LendRecordDestination.Settings.route) {

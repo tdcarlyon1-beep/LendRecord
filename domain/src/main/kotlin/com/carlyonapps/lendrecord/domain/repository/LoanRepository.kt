@@ -42,6 +42,11 @@ interface LoanRepository {
     fun observeById(id: String): Flow<LoanRecord?>
     fun searchRecords(query: String): Flow<List<LoanRecord>>
 
+    /** Every record involving this person, in any state — for the Person
+     *  Detail screen's history (unlike [observeLent]/[observeBorrowed],
+     *  which only show currently-active records). */
+    fun observeForPerson(personId: String): Flow<List<LoanRecord>>
+
     /** Returns the new record's id. Throws [FreeLimitReachedException] once the
      *  10-active-record free cap (Part 20.1) is hit and Plus isn't owned. */
     suspend fun createLoan(request: NewLoanRequest): String

@@ -26,6 +26,14 @@ interface LoanRecordDao {
     @Query("SELECT * FROM loan_records WHERE id = :id")
     fun observeById(id: String): Flow<LoanRecordWithDetails?>
 
+    /** Every record involving this person, every state (active, returned,
+     *  archived) — for the Person Detail screen's history. Unlike
+     *  observeByDirectionAndState this is deliberately not filtered to
+     *  ACTIVE, since a person's history is the point of that screen. */
+    @Transaction
+    @Query("SELECT * FROM loan_records WHERE personId = :personId ORDER BY createdAt DESC")
+    fun observeByPersonId(personId: String): Flow<List<LoanRecordWithDetails>>
+
     @Transaction
     @Query(
         "SELECT * FROM loan_records WHERE state = 'ACTIVE' AND expectedReturnDate IS NOT NULL " +

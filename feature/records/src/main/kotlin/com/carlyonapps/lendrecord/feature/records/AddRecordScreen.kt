@@ -114,11 +114,10 @@ fun AddRecordScreen(
             }
 
             SectionTitle("Loan details")
+            DateField(label = "Start date", dateMillis = form.startDateMillis, onDateSelected = { d -> d?.let { viewModel.update { f -> f.copy(startDateMillis = it) } } }, modifier = Modifier.fillMaxWidth())
+            DateField(label = "Expected return date (optional)", dateMillis = form.expectedReturnDateMillis, onDateSelected = { d -> viewModel.update { it.copy(expectedReturnDateMillis = d) } }, modifier = Modifier.fillMaxWidth(), allowClear = true)
             ConditionDropdown(form.conditionAtHandover) { c -> viewModel.update { it.copy(conditionAtHandover = c) } }
             OutlinedTextField(value = form.handoverNotes, onValueChange = { v -> viewModel.update { it.copy(handoverNotes = v) } }, label = { Text("Notes (optional)") }, modifier = Modifier.fillMaxWidth())
-            // A full date picker dialog is a short follow-up wiring task (Phase 3 polish) —
-            // the field below already flows straight into the record once wired.
-            Text("Expected return date: no date set (optional per Part 6.3)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             AccessoriesEditor(form.accessories) { list -> viewModel.update { it.copy(accessories = list) } }
 

@@ -38,10 +38,10 @@ class RecordDetailViewModel(
 
     fun archive() { viewModelScope.launch { loanRepository.archive(loanRecordId) } }
 
-    fun markReturned(condition: ItemCondition, allAccessoriesReturned: Boolean, missingAccessoryIds: List<String>, notes: String?, onDone: () -> Unit) {
+    fun markReturned(returnedDateMillis: Long, condition: ItemCondition, allAccessoriesReturned: Boolean, missingAccessoryIds: List<String>, notes: String?, onDone: () -> Unit) {
         viewModelScope.launch {
             loanRepository.markReturned(
-                ReturnRequest(loanRecordId, System.currentTimeMillis(), condition, allAccessoriesReturned, missingAccessoryIds, notes)
+                ReturnRequest(loanRecordId, returnedDateMillis, condition, allAccessoriesReturned, missingAccessoryIds, notes)
             )
             onDone()
         }
