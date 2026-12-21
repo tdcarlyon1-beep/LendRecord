@@ -404,13 +404,42 @@ should be described as finished until it demonstrably is.
       4-source `combine` with no branching or transformation logic of its
       own (see its source), so a test would just be re-asserting that
       `combine` combines, with no real bug surface to catch.
-    - Still not done: Room DAO
-      tests, Compose UI tests, navigation tests, billing/backup/migration
-      tests — same reasons as above (most need a device/emulator this
-      sandbox doesn't have). The fake-repository pattern established here
-      (one small hand-written fake per repository interface, only the
-      methods actually called implemented, everything else `TODO()`) is
-      ready to reuse for the rest.
+  - **Room DAO tests (new, 2026-12-21)**: unlike ViewModel tests, a DAO's
+    hand-written SQL is exactly what the Kotlin compiler *can't* catch (wrong
+    WHERE clause, wrong join column, an off-by-one in a date comparison), so
+    this is arguably higher-value territory than the ViewModel round above.
+    These don't need a device/emulator either — Robolectric runs a real
+    in-memory Room/SQLite database on the JVM. First time this project uses
+    Robolectric, so two new dependencies were added:
+    `core/database/build.gradle.kts` gained `testImplementation` for
+    `junit`, `kotlinx-coroutines-test`, `robolectric` (4.18.1), and
+    `androidx.test:core` (1.7.0, for `ApplicationProvider`) — all four new
+    to `gradle/libs.versions.toml`.
+    - `LoanRecordDaoTest` (14 cases) — this DAO has the richest hand-written
+      SQL in the app (joins, date-window filters, GROUP BY). Covers:
+      direction+state filtering with the item/person join populated
+      correctly, the `ORDER BY expectedReturnDate IS NULL, expectedReturnDate
+      ASC` nulls-last trick, `observeById` returning null for a missing
+      record, `observeByPersonId` spanning every lifecycle state (not just
+      active) ordered newest-first, `observeDueSoon`'s window filter,
+      `observeOverdue`'s date filter and that it excludes returned/archived
+      records even when their date has passed, the on-time/late boundary
+      (returning exactly on the due date counts as on time, and a record
+      with no due date can never be "late"), the active-LENT-only value sum,
+      `topPeopleByLoanCount`'s ordering and limit, and a restore round-trip
+      (delete-all then insert-all).
+    - Note for whoever runs this first in Android Studio: if Robolectric
+      needs anything beyond these dependencies to run on this project's
+      exact AGP/Kotlin/compileSdk combination (a manifest tweak, a
+      `testOptions` block), that'll show up as a clear setup error rather
+      than a silent wrong result — this is genuinely new ground for this
+      project, unlike the by-now well-worn ViewModel fake pattern.
+    - Still not done: DAO tests for the other 8 DAOs (PersonDao, ItemDao,
+      etc. — plan is to keep adding these, one or two DAOs per round, the
+      same way the ViewModel tests were built up), Compose UI tests,
+      navigation tests, billing/backup/migration tests — the last three
+      still genuinely need a device/emulator (real Android framework
+      classes Robolectric doesn't shadow, or Play Billing's actual service).
   - **Repo hygiene fix (2026-12-20):** `.gitignore`'s old `/build` pattern
     (leading slash) only matched a build folder at the repo root, not each
     module's own `build/` — so Android Studio's generated output slipped
