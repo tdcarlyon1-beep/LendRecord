@@ -4,7 +4,7 @@
 # project was written without a live Android SDK/Studio to sync against (see
 # IMPLEMENTATION_STATUS.md). Values below were current as of December 2026.
 agp = "9.1.0"
-kotlin = "2.5.0"
+kotlin = "2.4.20"
 ksp = "2.3.4"
 coreKtx = "1.15.0"
 splashscreen = "1.0.1"
