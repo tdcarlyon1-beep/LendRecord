@@ -1,5 +1,6 @@
 package com.carlyonapps.lendrecord.feature.people
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,7 +41,7 @@ fun PeopleScreen(viewModel: PeopleViewModel, onOpenPerson: (String) -> Unit) {
                         ListItem(
                             headlineContent = { Text(person.name) },
                             supportingContent = { person.phone?.let { Text(it) } },
-                            modifier = Modifier.then(androidx.compose.foundation.clickable { onOpenPerson(person.id) }),
+                            modifier = Modifier.clickable { onOpenPerson(person.id) },
                         )
                     }
                 }
