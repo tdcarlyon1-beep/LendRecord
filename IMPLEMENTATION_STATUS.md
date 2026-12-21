@@ -470,11 +470,25 @@ should be described as finished until it demonstrably is.
     - That's all 9 DAOs covered now (`LoanRecordDao`, `ActivityLogDao`,
       `PersonDao`, `ItemDao`, `AccessoryDao`, `CategoryDao`, `PhotoDao`,
       `PurchaseEntitlementDao`, `ReminderDao`), on top of the earlier
-      ViewModel-testing pass. Still not done: Compose UI tests, navigation
-      tests, billing/backup/migration tests — these still genuinely need a
-      device/emulator (real Android framework classes Robolectric doesn't
-      shadow, or Play Billing's actual service) rather than anything
-      achievable further in this sandbox.
+      ViewModel-testing pass.
+    - **Round 4 — domain use cases**: `domain` had no test source set at
+      all until now. Added `LoanUseCasesTest` (9 cases) for
+      `CreateLoanRecordUseCase`/`MarkReturnedUseCase` — the only two use
+      cases with logic of their own (validation + `Result` wrapping,
+      independent of any repository implementation). Covers: rejecting a
+      blank item name and a request with neither an existing nor a new
+      person (both without ever calling the repository), accepting a
+      brand-new person with no existing id, returning the repository's new
+      id on success, and — the one most worth having — confirming
+      `runCatching` turns a thrown `FreeLimitReachedException` (or any
+      other repository failure) into a `Result.failure` rather than letting
+      it propagate as an uncaught exception, since every ViewModel calling
+      these use cases assumes that contract holds.
+    - Still not done: Compose UI tests, navigation tests, billing/backup/
+      migration tests — these still genuinely need a device/emulator (real
+      Android framework classes Robolectric doesn't shadow, or Play
+      Billing's actual service) rather than anything achievable further in
+      this sandbox.
   - **Repo hygiene fix (2026-12-20):** `.gitignore`'s old `/build` pattern
     (leading slash) only matched a build folder at the repo root, not each
     module's own `build/` — so Android Studio's generated output slipped
