@@ -30,12 +30,16 @@ fun PhotoEntity.toDomain() = Photo(id, filePath, purpose.toDomain(), createdAt)
 
 /** Due-soon / overdue are derived here from the current clock — never stored (Part 24). */
 fun LoanRecordWithDetails.toDomain(categoryName: String?, nowMillis: Long, dueSoonWindowMillis: Long, accessories: List<Accessory>): LoanRecord {
+    // Captured to a local val so Kotlin can smart-cast it to non-null Long across the
+    // later branches below — it won't smart-cast a chained property access like
+    // record.expectedReturnDate across separate `when` branches, even after a null check.
+    val expectedReturnDate = record.expectedReturnDate
     val status = when {
         record.state == LoanLifecycleState.ARCHIVED -> DisplayLoanStatus.ARCHIVED
         record.state == LoanLifecycleState.RETURNED -> DisplayLoanStatus.RETURNED
-        record.expectedReturnDate == null -> DisplayLoanStatus.ACTIVE
-        record.expectedReturnDate < nowMillis -> DisplayLoanStatus.OVERDUE
-        record.expectedReturnDate <= nowMillis + dueSoonWindowMillis -> DisplayLoanStatus.DUE_SOON
+        expectedReturnDate == null -> DisplayLoanStatus.ACTIVE
+        expectedReturnDate < nowMillis -> DisplayLoanStatus.OVERDUE
+        expectedReturnDate <= nowMillis + dueSoonWindowMillis -> DisplayLoanStatus.DUE_SOON
         else -> DisplayLoanStatus.ACTIVE
     }
     return LoanRecord(
