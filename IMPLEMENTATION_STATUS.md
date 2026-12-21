@@ -383,7 +383,22 @@ should be described as finished until it demonstrably is.
       fixed due-date-ascending/nulls-last sort). Covers: default ordering
       with no-due-date records last, case-insensitive item/person search,
       and clearing the query restoring the full sorted list.
-    - Still not done: ViewModel tests for the other 3 ViewModels, Room DAO
+    - Added `SettingsViewModelTest` (12 cases) in `feature:settings`,
+      targeting the three state-machine actions that map repository
+      results/exceptions onto a sealed outcome state (backup export, backup
+      restore, CSV export) plus the restore-purchases in-progress flag. The
+      plain preference setters (reminders/theme/app lock) are one-line
+      pass-throughs and not separately tested. New fakes:
+      `FakeReminderPreferencesRepository`, `FakeThemePreferencesRepository`,
+      `FakeAppLockPreferencesRepository`, `FakeBackupRepository`,
+      `FakeBillingRepository`, `FakeLoanRepository`. Covers: backup export
+      success/failure, resetting export state, all four backup-restore
+      outcomes (success/wrong-password-or-corrupted/unsupported-version/
+      failure), CSV export success/RequiresPlus/generic-failure, and that
+      restorePurchases's `finally` block actually clears its in-progress flag.
+    - Still not done: ViewModel tests for the other 2 ViewModels (Home,
+      Statistics — Home is a pure multi-source combine with no branching
+      logic of its own, so not planned for a dedicated test), Room DAO
       tests, Compose UI tests, navigation tests, billing/backup/migration
       tests — same reasons as above (most need a device/emulator this
       sandbox doesn't have). The fake-repository pattern established here
