@@ -448,13 +448,33 @@ should be described as finished until it demonstrably is.
       one at a time — each gets its own test specifically so a future edit
       that drops one of the five silently would fail a test instead of just
       quietly narrowing search.
-    - Still not done: DAO tests for the remaining 5 DAOs (AccessoryDao,
-      CategoryDao, PhotoDao, PurchaseEntitlementDao, ReminderDao — these are
-      thinner, mostly single-column queries with less bug surface, so lower
-      priority but still worth a pass), Compose UI tests, navigation tests,
-      billing/backup/migration tests — the last three still genuinely need a
+    - **Round 3 (same day) — every DAO now has a test suite.**
+      `AccessoryDaoTest` (3 cases): per-accessory returned-state tracking and
+      a backup round-trip. `CategoryDaoTest` (4 cases): `sortOrder`
+      ordering, and the important distinction between `insertAll`'s
+      `OnConflictStrategy.IGNORE` (used to reseed the 10 defaults without
+      clobbering a category the user has since renamed) versus `upsert`
+      actually overwriting — a one-word Room annotation swap between those
+      two would silently start wiping user edits on every app start, so this
+      is exactly the kind of bug worth locking down. `PhotoDaoTest` (6
+      cases): `createdAt` ordering, `deleteForLoan`/`deleteById`'s returned
+      row counts, and that deleting a loan's photos doesn't touch a photo
+      attached to a person instead. `PurchaseEntitlementDaoTest` (3 cases):
+      `isOwned` returning null for a product never recorded versus its
+      actual stored value, and that upserting the same product replaces
+      rather than duplicates the row (billing state must never have two
+      conflicting rows for one product). `ReminderDaoTest` (4 cases):
+      `activeForLoan` excluding cancelled reminders and staying scoped to
+      its own loan, and `cancelAllForLoan` never touching another loan's
+      reminders.
+    - That's all 9 DAOs covered now (`LoanRecordDao`, `ActivityLogDao`,
+      `PersonDao`, `ItemDao`, `AccessoryDao`, `CategoryDao`, `PhotoDao`,
+      `PurchaseEntitlementDao`, `ReminderDao`), on top of the earlier
+      ViewModel-testing pass. Still not done: Compose UI tests, navigation
+      tests, billing/backup/migration tests — these still genuinely need a
       device/emulator (real Android framework classes Robolectric doesn't
-      shadow, or Play Billing's actual service).
+      shadow, or Play Billing's actual service) rather than anything
+      achievable further in this sandbox.
   - **Repo hygiene fix (2026-12-20):** `.gitignore`'s old `/build` pattern
     (leading slash) only matched a build folder at the repo root, not each
     module's own `build/` — so Android Studio's generated output slipped
