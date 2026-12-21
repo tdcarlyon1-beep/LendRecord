@@ -434,12 +434,27 @@ should be described as finished until it demonstrably is.
       `testOptions` block), that'll show up as a clear setup error rather
       than a silent wrong result — this is genuinely new ground for this
       project, unlike the by-now well-worn ViewModel fake pattern.
-    - Still not done: DAO tests for the other 8 DAOs (PersonDao, ItemDao,
-      etc. — plan is to keep adding these, one or two DAOs per round, the
-      same way the ViewModel tests were built up), Compose UI tests,
-      navigation tests, billing/backup/migration tests — the last three
-      still genuinely need a device/emulator (real Android framework
-      classes Robolectric doesn't shadow, or Play Billing's actual service).
+    - **Round 2 (same day)**: `ActivityLogDaoTest` (5 cases) covers the
+      hand-written LEFT JOIN query (`observeRecentWithNames`) that resolves
+      an item name via `loan_records` and a person name directly — including
+      the case where an entry has neither (names stay null, not an error)
+      — plus `observeForLoan`/`observeRecent`'s newest-first ordering and
+      limit. `PersonDaoTest` (6 cases) covers `observeActive`'s
+      favourites-first/alphabetical-ignoring-case ordering and that it
+      excludes archived people, `search`'s case-insensitive substring match,
+      `archive` leaving the row in place (never a hard delete), and a
+      backup/restore round-trip. `ItemDaoTest` (7 cases) covers `search`'s
+      five OR'd LIKE columns (name/description/brand/model/serialNumber)
+      one at a time — each gets its own test specifically so a future edit
+      that drops one of the five silently would fail a test instead of just
+      quietly narrowing search.
+    - Still not done: DAO tests for the remaining 5 DAOs (AccessoryDao,
+      CategoryDao, PhotoDao, PurchaseEntitlementDao, ReminderDao — these are
+      thinner, mostly single-column queries with less bug surface, so lower
+      priority but still worth a pass), Compose UI tests, navigation tests,
+      billing/backup/migration tests — the last three still genuinely need a
+      device/emulator (real Android framework classes Robolectric doesn't
+      shadow, or Play Billing's actual service).
   - **Repo hygiene fix (2026-12-20):** `.gitignore`'s old `/build` pattern
     (leading slash) only matched a build folder at the repo root, not each
     module's own `build/` — so Android Studio's generated output slipped
