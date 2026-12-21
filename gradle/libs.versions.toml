@@ -3,7 +3,7 @@
 # open this project and let the IDE's "Upgrade Assistant" true them up — this
 # project was written without a live Android SDK/Studio to sync against (see
 # IMPLEMENTATION_STATUS.md). Values below were current as of December 2026.
-agp = "8.13.2"
+agp = "9.1.0"
 kotlin = "2.1.0"
 ksp = "2.1.0-1.0.29"
 coreKtx = "1.15.0"
