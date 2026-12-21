@@ -396,9 +396,15 @@ should be described as finished until it demonstrably is.
       outcomes (success/wrong-password-or-corrupted/unsupported-version/
       failure), CSV export success/RequiresPlus/generic-failure, and that
       restorePurchases's `finally` block actually clears its in-progress flag.
-    - Still not done: ViewModel tests for the other 2 ViewModels (Home,
-      Statistics — Home is a pure multi-source combine with no branching
-      logic of its own, so not planned for a dedicated test), Room DAO
+    - Added `StatisticsViewModelTest` (2 cases) in `feature:stats`: loading
+      automatically on construction (its `init` block calls `refresh()`) and
+      `refresh()` re-fetching and updating the summary.
+    - **That's every ViewModel with real logic of its own now covered** —
+      `HomeViewModel` is the one left untested, deliberately: it's a pure
+      4-source `combine` with no branching or transformation logic of its
+      own (see its source), so a test would just be re-asserting that
+      `combine` combines, with no real bug surface to catch.
+    - Still not done: Room DAO
       tests, Compose UI tests, navigation tests, billing/backup/migration
       tests — same reasons as above (most need a device/emulator this
       sandbox doesn't have). The fake-repository pattern established here

@@ -29,4 +29,10 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    // Needed for Dispatchers.setMain: StatisticsViewModel touches
+    // viewModelScope (which needs a Main dispatcher) as soon as it's
+    // constructed, via its init block calling refresh().
+    testImplementation(libs.kotlinx.coroutines.test)
 }
