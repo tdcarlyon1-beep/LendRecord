@@ -1,7 +1,12 @@
 package com.carlyonapps.lendrecord.core.database
 
 import androidx.room.TypeConverter
-import com.carlyonapps.lendrecord.core.database.entity.*
+import com.carlyonapps.lendrecord.core.database.entity.ActivityType
+import com.carlyonapps.lendrecord.core.database.entity.EntitlementProduct
+import com.carlyonapps.lendrecord.core.database.entity.ItemCondition
+import com.carlyonapps.lendrecord.core.database.entity.LoanDirection
+import com.carlyonapps.lendrecord.core.database.entity.LoanLifecycleState
+import com.carlyonapps.lendrecord.core.database.entity.PhotoPurpose
 
 class Converters {
     @TypeConverter fun fromLoanDirection(v: LoanDirection) = v.name
