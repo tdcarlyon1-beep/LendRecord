@@ -1,5 +1,6 @@
 package com.carlyonapps.lendrecord.feature.lent
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -59,6 +60,6 @@ private fun LentRecordRow(record: com.carlyonapps.lendrecord.domain.model.LoanRe
                 Text(java.text.SimpleDateFormat("d MMM").format(java.util.Date(it)), style = MaterialTheme.typography.labelMedium)
             }
         },
-        modifier = Modifier.then(androidx.compose.foundation.clickable(onClick = onClick)),
+        modifier = Modifier.clickable(onClick = onClick),
     )
 }
