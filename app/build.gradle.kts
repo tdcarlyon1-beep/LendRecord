@@ -52,6 +52,10 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    // Classic Material Components XML theme, needed only because themes.xml's
+    // Theme.LendRecord parents off Theme.Material3.DayNight.NoActionBar for the
+    // manifest-level splash/launch theme; the app's real UI theme is all Compose.
+    implementation(libs.google.material)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
