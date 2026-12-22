@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.carlyonapps.lendrecord"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.carlyonapps.lendrecord" // confirmed 20 Dec 2026 — see IMPLEMENTATION_STATUS.md
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
         vectorDrawables { useSupportLibrary = true }
