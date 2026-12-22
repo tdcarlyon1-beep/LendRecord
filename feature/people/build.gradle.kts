@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "com.carlyonapps.lendrecord.feature.people"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }
     compileOptions {
